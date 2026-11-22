@@ -11,8 +11,10 @@ import {
 import {
   autoParseTradeFile,
   convertRoundTripTradesToTrades,
+  generateSampleMartingaleMt5Csv,
   generateSampleMt5Csv,
   generateSampleStandardCsv,
+  type GroupingMode,
   type NormalizedExecution,
 } from '../lib/tradeParser';
 import {
@@ -58,6 +60,7 @@ export function CsvImportModal({
   const [isDragging, setIsDragging] = useState(false);
   const [defaultSetupTag, setDefaultSetupTag] = useState('');
   const [customSetupTag, setCustomSetupTag] = useState('');
+  const [groupingMode, setGroupingMode] = useState<GroupingMode>('CYCLE');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [importSummary, setImportSummary] = useState<ImportResultSummary | null>(null);
@@ -75,7 +78,7 @@ export function CsvImportModal({
   const parsedResult = useMemo(() => {
     if (!csvText.trim()) return null;
     try {
-      const result = autoParseTradeFile(csvText);
+      const result = autoParseTradeFile(csvText, groupingMode);
       const netPnlPreview = result.trades.reduce((acc, t) => acc + t.netPnl, 0);
       return { ...result, netPnlPreview, parseError: null as string | null };
     } catch (err) {
@@ -87,7 +90,7 @@ export function CsvImportModal({
         parseError: (err as Error).message || 'Unable to parse CSV file.',
       };
     }
-  }, [csvText]);
+  }, [csvText, groupingMode]);
 
   if (!open) return null;
 
@@ -125,6 +128,14 @@ export function CsvImportModal({
     setImportSummary(null);
     setFileName('mt5_tickmill_sample_report.csv');
     setCsvText(generateSampleMt5Csv());
+  };
+
+  const handleLoadSampleMartingale = () => {
+    setErrorMsg(null);
+    setImportSummary(null);
+    setGroupingMode('CYCLE');
+    setFileName('mt5_martingale_basket_sample.csv');
+    setCsvText(generateSampleMartingaleMt5Csv());
   };
 
   const handleLoadSampleStandard = () => {
@@ -184,7 +195,7 @@ export function CsvImportModal({
               Import Trades &amp; Executions
             </h2>
             <p className="text-xs text-[#544D4A] mt-0.5">
-              Drop any MetaTrader 5 / Tickmill report or standard execution CSV for automatic FIFO trade pairing.
+              Drop any MetaTrader 5 / Tickmill report or standard execution CSV — supports Martingale scale-in baskets and FIFO pairing.
             </p>
           </div>
           <button
@@ -204,6 +215,10 @@ export function CsvImportModal({
               <Button variant="ghost" size="sm" onClick={handleLoadSampleMt5}>
                 <FileSpreadsheet className="w-3.5 h-3.5 text-[#6E80B8]" />
                 <span>Load Sample MT5 Report</span>
+              </Button>
+              <Button variant="ghost" size="sm" onClick={handleLoadSampleMartingale}>
+                <FileSpreadsheet className="w-3.5 h-3.5 text-[#945D14]" />
+                <span>Load Martingale Sample</span>
               </Button>
               <Button variant="ghost" size="sm" onClick={handleLoadSampleStandard}>
                 <FileSpreadsheet className="w-3.5 h-3.5 text-[#1D6B4B]" />
@@ -317,6 +332,47 @@ export function CsvImportModal({
                     </div>
                   </div>
 
+                  {/* Position Grouping Mode Toggle */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FAF4EE] border border-[#1E1B18]/15 rounded-xl px-4 py-3">
+                    <div>
+                      <div className="font-display text-xs font-semibold uppercase tracking-[0.04em] text-[#1E1B18]">
+                        Position Grouping Mode
+                      </div>
+                      <div className="text-[11px] text-[#544D4A]">
+                        {groupingMode === 'CYCLE'
+                          ? 'Groups all Martingale / grid layers from flat (0) back to flat (0) into 1 unified trade.'
+                          : 'Splits each individual closing fill into a separate FIFO round-trip trade.'}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 bg-[#FFFDF9] border border-[#1E1B18]/15 rounded-xl p-1">
+                      <button
+                        type="button"
+                        onClick={() => setGroupingMode('CYCLE')}
+                        className={cn(
+                          'px-3 py-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.06em] rounded-lg transition-colors cursor-pointer whitespace-nowrap',
+                          groupingMode === 'CYCLE'
+                            ? 'bg-[#1E1B18] text-[#FFFDF9]'
+                            : 'text-[#544D4A] hover:text-[#1E1B18]'
+                        )}
+                      >
+                        Martingale / Cycle (0 → Flat)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setGroupingMode('FIFO')}
+                        className={cn(
+                          'px-3 py-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.06em] rounded-lg transition-colors cursor-pointer whitespace-nowrap',
+                          groupingMode === 'FIFO'
+                            ? 'bg-[#1E1B18] text-[#FFFDF9]'
+                            : 'text-[#544D4A] hover:text-[#1E1B18]'
+                        )}
+                      >
+                        Per-Exit FIFO
+                      </button>
+                    </div>
+                  </div>
+
                   {/* 3. Batch Tagging on Import */}
                   <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FAF4EE] border border-[#1E1B18]/15 rounded-xl px-4 py-3">
                     <div className="flex items-center gap-2">
@@ -381,11 +437,18 @@ export function CsvImportModal({
                                   className="hover:bg-[#FBEBF0]/55"
                                 >
                                   <td className="py-2.5 px-3">
-                                    <div className="font-display font-semibold text-[#1E1B18]">
-                                      {t.symbol}
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="font-display font-semibold text-[#1E1B18]">
+                                        {t.symbol}
+                                      </span>
+                                      {(t.entryLegsCount > 1 || t.exitLegsCount > 1) && (
+                                        <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-[#DCE1F2] border border-[#B4BEDE] text-[#1E1B18] whitespace-nowrap">
+                                          {t.entryLegsCount} in · {t.exitLegsCount} out
+                                        </span>
+                                      )}
                                     </div>
                                     {resolvedSetup && (
-                                      <div className="font-sans text-[10px] text-[#544D4A] truncate max-w-[140px]">
+                                      <div className="font-sans text-[10px] text-[#544D4A] truncate max-w-[160px] mt-0.5">
                                         {resolvedSetup}
                                       </div>
                                     )}

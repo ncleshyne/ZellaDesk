@@ -13,6 +13,7 @@ import {
   listPlaybooks,
   listTags,
   listTrades,
+  mergeTradesByIds,
   updateTradeAndJournal,
   upsertDailyJournal,
 } from './src/lib/db';
@@ -79,6 +80,20 @@ async function startServer() {
       res.json(result);
     } catch (err) {
       res.status(500).json({ error: (err as Error).message });
+    }
+  });
+
+  app.post('/api/trades/merge', (req, res) => {
+    try {
+      const { tradeIds } = req.body as { tradeIds?: string[] };
+      if (!Array.isArray(tradeIds) || tradeIds.length < 2) {
+        res.status(400).json({ error: 'Select at least 2 trades to merge.' });
+        return;
+      }
+      const result = mergeTradesByIds(tradeIds);
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({ error: (err as Error).message });
     }
   });
 

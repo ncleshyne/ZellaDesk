@@ -9,7 +9,7 @@ import type {
 export interface NormalizedExecution {
   symbol: string;
   side: 'BUY' | 'SELL';
-  direction?: 'IN' | 'OUT';
+  direction?: 'IN' | 'OUT' | 'IN_OUT';
   quantity: number;
   price: number;
   commission: number;
@@ -36,31 +36,50 @@ export interface RoundTripTrade {
   netPnl: number;
   returnPct: number;
   setupTag: string;
+  entryLegsCount: number;
+  exitLegsCount: number;
   executions: NormalizedExecution[];
 }
 
 export type DetectedFormat = 'MT5_REPORT' | 'GENERIC_CSV';
+export type GroupingMode = 'CYCLE' | 'FIFO';
 
 /**
  * Main Entry Point: Auto-detects format and returns normalized executions + paired round-trip trades.
+ * - 'CYCLE' (default): Groups entire scale-in / Martingale baskets from flat (0) back to flat (0) into 1 Trade.
+ * - 'FIFO': Splits each closing execution into its own FIFO trade.
  */
-export function autoParseTradeFile(rawContent: string): {
+export function autoParseTradeFile(
+  rawContent: string,
+  groupingMode: GroupingMode = 'CYCLE'
+): {
   format: DetectedFormat;
   executions: NormalizedExecution[];
   trades: RoundTripTrade[];
 } {
-  const lines = rawContent.split(/\r?\n/).map((l) => l.trim());
-  const isMt5 = lines.some(
-    (l) =>
-      l.startsWith('Trade History Report') ||
-      l.startsWith('Time,Deal,Symbol,Type,Direction')
-  );
+  const cleaned = rawContent.replace(/^\uFEFF/, '');
+  const lines = cleaned.split(/\r?\n/).map((l) => l.trim());
+  const delimiter = detectDelimiter(lines);
+
+  const isMt5 = lines.some((l) => {
+    const norm = l.toLowerCase();
+    return (
+      norm.startsWith('trade history report') ||
+      (norm.includes('time') &&
+        norm.includes('deal') &&
+        norm.includes('symbol') &&
+        norm.includes('direction'))
+    );
+  });
 
   const executions = isMt5
-    ? parseMt5Report(lines)
-    : parseGenericCsv(lines);
+    ? parseMt5Report(lines, delimiter)
+    : parseGenericCsv(lines, delimiter);
 
-  const trades = matchExecutionsToTrades(executions);
+  const trades =
+    groupingMode === 'CYCLE'
+      ? matchExecutionsToCycleTrades(executions)
+      : matchExecutionsToFifoTrades(executions);
 
   return {
     format: isMt5 ? 'MT5_REPORT' : 'GENERIC_CSV',
@@ -69,19 +88,37 @@ export function autoParseTradeFile(rawContent: string): {
   };
 }
 
+function detectDelimiter(lines: string[]): string {
+  for (const line of lines) {
+    if (!line) continue;
+    if (line.includes('\t')) return '\t';
+    if (line.includes(';') && !line.includes(',')) return ';';
+    if (line.includes(',')) return ',';
+  }
+  return ',';
+}
+
 /**
- * Parses stacked MetaTrader 5 CSV reports (e.g., Tickmill, FTMO, IC Markets)
+ * Parses stacked MetaTrader 5 CSV/TSV reports (e.g., Tickmill, FTMO, IC Markets)
  */
-function parseMt5Report(lines: string[]): NormalizedExecution[] {
-  const dealsHeaderIdx = lines.findIndex((l) =>
-    l.startsWith('Time,Deal,Symbol,Type,Direction')
-  );
+function parseMt5Report(lines: string[], delimiter: string): NormalizedExecution[] {
+  const dealsHeaderIdx = lines.findIndex((l) => {
+    const cells = splitCsvLine(l, delimiter).map((c) => c.trim().toLowerCase());
+    return (
+      cells.includes('time') &&
+      cells.includes('symbol') &&
+      cells.includes('type') &&
+      cells.includes('direction')
+    );
+  });
+
   if (dealsHeaderIdx === -1) {
-    throw new Error('Could not locate the "Deals" section in the MT5 report.');
+    throw new Error('Could not locate the "Deals" header row in the MT5 report.');
   }
 
-  const headers = splitCsvLine(lines[dealsHeaderIdx]);
-  const col = (name: string) => headers.indexOf(name);
+  const headers = splitCsvLine(lines[dealsHeaderIdx], delimiter).map((h) => h.trim());
+  const col = (name: string) =>
+    headers.findIndex((h) => h.toLowerCase() === name.toLowerCase());
 
   const executions: NormalizedExecution[] = [];
 
@@ -93,17 +130,25 @@ function parseMt5Report(lines: string[]): NormalizedExecution[] {
     if (
       line.startsWith('Open Positions') ||
       line.startsWith('Working Orders') ||
-      line.startsWith('Balance:')
+      line.startsWith('Balance:') ||
+      line.startsWith('Summary')
     ) {
       break;
     }
 
-    const cells = splitCsvLine(line);
-    const type = (cells[col('Type')] || '').toLowerCase();
+    const cells = splitCsvLine(line, delimiter);
+    const type = (cells[col('Type')] || '').trim().toLowerCase();
     if (type !== 'buy' && type !== 'sell') continue; // Skip 'balance', 'credit', etc.
 
     const symbol = (cells[col('Symbol')] || '').trim();
-    const directionRaw = (cells[col('Direction')] || '').toLowerCase();
+    const directionRaw = (cells[col('Direction')] || '').trim().toLowerCase();
+    const direction: NormalizedExecution['direction'] =
+      directionRaw === 'out'
+        ? 'OUT'
+        : directionRaw === 'in/out' || directionRaw === 'out/in'
+          ? 'IN_OUT'
+          : 'IN';
+
     const quantity = cleanNumber(cells[col('Volume')]);
     const price = cleanNumber(cells[col('Price')]);
     const commission =
@@ -118,12 +163,12 @@ function parseMt5Report(lines: string[]): NormalizedExecution[] {
     executions.push({
       symbol,
       side: type.toUpperCase() as 'BUY' | 'SELL',
-      direction: directionRaw === 'out' ? 'OUT' : 'IN',
+      direction,
       quantity,
       price,
       commission,
       swap,
-      realizedProfit: directionRaw === 'out' ? profit : undefined,
+      realizedProfit: direction === 'OUT' || direction === 'IN_OUT' ? profit : undefined,
       executedAt: mt5TimeToIso(rawTime),
       assetClass: inferAssetClass(symbol),
       setupTag: comment,
@@ -138,22 +183,23 @@ function parseMt5Report(lines: string[]): NormalizedExecution[] {
  * Parses standard TradeZella-style CSV:
  * symbol,side,quantity,price,commission,executed_at,asset_class,setup_tag
  */
-function parseGenericCsv(lines: string[]): NormalizedExecution[] {
+function parseGenericCsv(lines: string[], delimiter: string): NormalizedExecution[] {
   const nonEmpty = lines.filter(Boolean);
   if (nonEmpty.length < 2) return [];
 
-  const headers = splitCsvLine(nonEmpty[0]).map((h) => h.toLowerCase());
+  const headers = splitCsvLine(nonEmpty[0], delimiter).map((h) => h.trim().toLowerCase());
   const col = (name: string) => headers.indexOf(name);
 
   const executions: NormalizedExecution[] = [];
 
   for (let i = 1; i < nonEmpty.length; i++) {
-    const cells = splitCsvLine(nonEmpty[i]);
-    const side = (cells[col('side')] || '').toUpperCase();
+    const cells = splitCsvLine(nonEmpty[i], delimiter);
+    const side = (cells[col('side')] || '').trim().toUpperCase();
     if (side !== 'BUY' && side !== 'SELL') continue;
 
     const symbol = (cells[col('symbol')] || '').trim();
-    const assetRaw = (cells[col('asset_class')] || '').toUpperCase();
+    const assetRaw = (cells[col('asset_class')] || '').trim().toUpperCase();
+    const swapIdx = col('swap');
 
     executions.push({
       symbol,
@@ -161,8 +207,8 @@ function parseGenericCsv(lines: string[]): NormalizedExecution[] {
       quantity: cleanNumber(cells[col('quantity')]),
       price: cleanNumber(cells[col('price')]),
       commission: Math.abs(cleanNumber(cells[col('commission')])),
-      swap: 0,
-      executedAt: cells[col('executed_at')] || new Date().toISOString(),
+      swap: swapIdx >= 0 ? cleanNumber(cells[swapIdx]) : 0,
+      executedAt: (cells[col('executed_at')] || '').trim() || new Date().toISOString(),
       assetClass: (assetRaw as NormalizedExecution['assetClass']) || inferAssetClass(symbol),
       setupTag: (cells[col('setup_tag')] || '').trim(),
     });
@@ -171,10 +217,284 @@ function parseGenericCsv(lines: string[]): NormalizedExecution[] {
   return executions;
 }
 
+interface ActiveCycle {
+  symbol: string;
+  side: 'LONG' | 'SHORT';
+  assetClass: NormalizedExecution['assetClass'];
+  openQty: number;
+  inQty: number;
+  inNotional: number;
+  outQty: number;
+  outNotional: number;
+  commission: number;
+  swap: number;
+  realizedProfit: number;
+  hasRealizedProfit: boolean;
+  entryLegsCount: number;
+  exitLegsCount: number;
+  setupTag: string;
+  executions: NormalizedExecution[];
+}
+
+function createCycle(exec: NormalizedExecution, side: 'LONG' | 'SHORT'): ActiveCycle {
+  return {
+    symbol: exec.symbol,
+    side,
+    assetClass: exec.assetClass,
+    openQty: 0,
+    inQty: 0,
+    inNotional: 0,
+    outQty: 0,
+    outNotional: 0,
+    commission: 0,
+    swap: 0,
+    realizedProfit: 0,
+    hasRealizedProfit: false,
+    entryLegsCount: 0,
+    exitLegsCount: 0,
+    setupTag: exec.setupTag || '',
+    executions: [],
+  };
+}
+
+function addEntryToCycle(cycle: ActiveCycle, exec: NormalizedExecution) {
+  cycle.openQty += exec.quantity;
+  cycle.inQty += exec.quantity;
+  cycle.inNotional += exec.price * exec.quantity;
+  cycle.commission += exec.commission;
+  cycle.swap += exec.swap;
+  cycle.entryLegsCount += 1;
+  if (!cycle.setupTag && exec.setupTag) cycle.setupTag = exec.setupTag;
+  cycle.executions.push(exec);
+}
+
+function addExitToCycle(cycle: ActiveCycle, exec: NormalizedExecution) {
+  cycle.openQty -= exec.quantity;
+  cycle.outQty += exec.quantity;
+  cycle.outNotional += exec.price * exec.quantity;
+  cycle.commission += exec.commission;
+  cycle.swap += exec.swap;
+  cycle.exitLegsCount += 1;
+  if (exec.realizedProfit !== undefined) {
+    cycle.realizedProfit += exec.realizedProfit;
+    cycle.hasRealizedProfit = true;
+  }
+  if (!cycle.setupTag && exec.setupTag) cycle.setupTag = exec.setupTag;
+  cycle.executions.push(exec);
+}
+
+function finalizeCycle(cycle: ActiveCycle): RoundTripTrade | null {
+  if (cycle.inQty <= 1e-8 || cycle.outQty <= 1e-8 || cycle.executions.length === 0) {
+    return null;
+  }
+
+  const entryPrice = cycle.inNotional / cycle.inQty;
+  const exitPrice = cycle.outNotional / cycle.outQty;
+  const totalQty = cycle.inQty;
+
+  const grossPnl = cycle.hasRealizedProfit
+    ? cycle.realizedProfit
+    : cycle.side === 'LONG'
+      ? (exitPrice - entryPrice) * totalQty
+      : (entryPrice - exitPrice) * totalQty;
+
+  const netPnl = grossPnl + cycle.swap - cycle.commission;
+  const notional = entryPrice * totalQty;
+  const returnPct = notional > 0 ? (netPnl / notional) * 100 : 0;
+
+  const entryTime = cycle.executions[0].executedAt;
+  const exitTime = cycle.executions[cycle.executions.length - 1].executedAt;
+  const durationSec = Math.max(
+    0,
+    Math.round(
+      (new Date(exitTime).getTime() - new Date(entryTime).getTime()) / 1000
+    )
+  );
+
+  return {
+    symbol: cycle.symbol,
+    side: cycle.side,
+    assetClass: cycle.assetClass,
+    entryTime,
+    exitTime,
+    holdDurationSeconds: durationSec,
+    quantity: Number(totalQty.toFixed(4)),
+    entryPrice: Number(entryPrice.toFixed(5)),
+    exitPrice: Number(exitPrice.toFixed(5)),
+    commission: Number(cycle.commission.toFixed(2)),
+    swap: Number(cycle.swap.toFixed(2)),
+    netPnl: Number(netPnl.toFixed(2)),
+    returnPct: Number(returnPct.toFixed(4)),
+    setupTag: cycle.setupTag,
+    entryLegsCount: cycle.entryLegsCount,
+    exitLegsCount: cycle.exitLegsCount,
+    executions: cycle.executions,
+  };
+}
+
 /**
- * FIFO Execution Matcher: Pairs open/close fills into round-trip trades.
+ * Martingale / Scale-In Cycle Matcher (0 -> Peak Lots -> 0):
+ * Accumulates all scale-in entries and partial/full exits into a single Trade
+ * until the basket returns flat (openQty === 0).
+ * Supports independent LONG & SHORT hedging cycles when MT5 'direction' is present.
  */
-function matchExecutionsToTrades(executions: NormalizedExecution[]): RoundTripTrade[] {
+function matchExecutionsToCycleTrades(executions: NormalizedExecution[]): RoundTripTrade[] {
+  const sorted = [...executions].sort(
+    (a, b) => new Date(a.executedAt).getTime() - new Date(b.executedAt).getTime()
+  );
+
+  const hasExplicitDirections = sorted.some((e) => e.direction !== undefined);
+  const completedTrades: RoundTripTrade[] = [];
+
+  if (hasExplicitDirections) {
+    const directionalCycles: Record<
+      string,
+      { LONG: ActiveCycle | null; SHORT: ActiveCycle | null }
+    > = {};
+
+    for (const exec of sorted) {
+      if (!directionalCycles[exec.symbol]) {
+        directionalCycles[exec.symbol] = { LONG: null, SHORT: null };
+      }
+      const book = directionalCycles[exec.symbol];
+
+      if (exec.direction === 'IN') {
+        const targetSide: 'LONG' | 'SHORT' = exec.side === 'BUY' ? 'LONG' : 'SHORT';
+        if (!book[targetSide]) {
+          book[targetSide] = createCycle(exec, targetSide);
+        }
+        addEntryToCycle(book[targetSide]!, exec);
+      } else if (exec.direction === 'OUT') {
+        // Closing a LONG position is a SELL OUT; closing a SHORT position is a BUY OUT
+        const targetSide: 'LONG' | 'SHORT' = exec.side === 'SELL' ? 'LONG' : 'SHORT';
+        const cycle = book[targetSide];
+        if (!cycle) continue;
+
+        addExitToCycle(cycle, exec);
+
+        if (cycle.openQty <= 1e-6) {
+          const finished = finalizeCycle(cycle);
+          if (finished) completedTrades.push(finished);
+          book[targetSide] = null;
+        }
+      } else {
+        // IN_OUT reversal: closes existing opposite cycle, opens remaining on new side
+        const closingSide: 'LONG' | 'SHORT' = exec.side === 'SELL' ? 'LONG' : 'SHORT';
+        const openingSide: 'LONG' | 'SHORT' = exec.side === 'BUY' ? 'LONG' : 'SHORT';
+        const existing = book[closingSide];
+
+        if (existing && existing.openQty > 1e-6) {
+          const closeQty = Math.min(existing.openQty, exec.quantity);
+          const remainQty = exec.quantity - closeQty;
+          const closeRatio = exec.quantity > 0 ? closeQty / exec.quantity : 1;
+
+          addExitToCycle(existing, {
+            ...exec,
+            direction: 'OUT',
+            quantity: closeQty,
+            commission: exec.commission * closeRatio,
+            swap: exec.swap * closeRatio,
+          });
+          const finished = finalizeCycle(existing);
+          if (finished) completedTrades.push(finished);
+          book[closingSide] = null;
+
+          if (remainQty > 1e-6) {
+            const nextCycle = createCycle(exec, openingSide);
+            addEntryToCycle(nextCycle, {
+              ...exec,
+              direction: 'IN',
+              quantity: remainQty,
+              commission: exec.commission * (1 - closeRatio),
+              swap: 0,
+              realizedProfit: undefined,
+            });
+            book[openingSide] = nextCycle;
+          }
+        } else {
+          if (!book[openingSide]) {
+            book[openingSide] = createCycle(exec, openingSide);
+          }
+          addEntryToCycle(book[openingSide]!, { ...exec, direction: 'IN' });
+        }
+      }
+    }
+
+    return completedTrades.sort(
+      (a, b) => new Date(a.exitTime).getTime() - new Date(b.exitTime).getTime()
+    );
+  }
+
+  // Generic CSV (netting mode, no explicit IN/OUT column)
+  const netCycles: Record<string, ActiveCycle | null> = {};
+
+  for (const exec of sorted) {
+    let cycle = netCycles[exec.symbol] ?? null;
+
+    if (!cycle) {
+      const side: 'LONG' | 'SHORT' = exec.side === 'BUY' ? 'LONG' : 'SHORT';
+      cycle = createCycle(exec, side);
+      addEntryToCycle(cycle, { ...exec, direction: 'IN' });
+      netCycles[exec.symbol] = cycle;
+      continue;
+    }
+
+    const isSameDirection =
+      (cycle.side === 'LONG' && exec.side === 'BUY') ||
+      (cycle.side === 'SHORT' && exec.side === 'SELL');
+
+    if (isSameDirection) {
+      addEntryToCycle(cycle, { ...exec, direction: 'IN' });
+      continue;
+    }
+
+    // Opposite side execution: partial close, full flat close, or close-and-flip
+    if (exec.quantity <= cycle.openQty + 1e-6) {
+      const closeQty = Math.min(exec.quantity, cycle.openQty);
+      addExitToCycle(cycle, { ...exec, direction: 'OUT', quantity: closeQty });
+      if (cycle.openQty <= 1e-6) {
+        const finished = finalizeCycle(cycle);
+        if (finished) completedTrades.push(finished);
+        netCycles[exec.symbol] = null;
+      }
+    } else {
+      const closeQty = cycle.openQty;
+      const remainQty = exec.quantity - closeQty;
+      const closeRatio = exec.quantity > 0 ? closeQty / exec.quantity : 1;
+
+      addExitToCycle(cycle, {
+        ...exec,
+        direction: 'OUT',
+        quantity: closeQty,
+        commission: exec.commission * closeRatio,
+        swap: exec.swap * closeRatio,
+      });
+      const finished = finalizeCycle(cycle);
+      if (finished) completedTrades.push(finished);
+
+      const flippedSide: 'LONG' | 'SHORT' = exec.side === 'BUY' ? 'LONG' : 'SHORT';
+      const nextCycle = createCycle(exec, flippedSide);
+      addEntryToCycle(nextCycle, {
+        ...exec,
+        direction: 'IN',
+        quantity: remainQty,
+        commission: exec.commission * (1 - closeRatio),
+        swap: 0,
+        realizedProfit: undefined,
+      });
+      netCycles[exec.symbol] = nextCycle;
+    }
+  }
+
+  return completedTrades.sort(
+    (a, b) => new Date(a.exitTime).getTime() - new Date(b.exitTime).getTime()
+  );
+}
+
+/**
+ * Standard FIFO Execution Matcher: Pairs each closing fill into a separate round-trip trade.
+ */
+function matchExecutionsToFifoTrades(executions: NormalizedExecution[]): RoundTripTrade[] {
   const sorted = [...executions].sort(
     (a, b) => new Date(a.executedAt).getTime() - new Date(b.executedAt).getTime()
   );
@@ -275,6 +595,8 @@ function matchExecutionsToTrades(executions: NormalizedExecution[]): RoundTripTr
         netPnl: Number(netPnl.toFixed(2)),
         returnPct: Number(returnPct.toFixed(4)),
         setupTag,
+        entryLegsCount: matchedLegs.length,
+        exitLegsCount: 1,
         executions: [...matchedLegs, exec],
       });
     }
@@ -309,7 +631,7 @@ function inferAssetClass(symbol: string): NormalizedExecution['assetClass'] {
   return 'STOCK';
 }
 
-function splitCsvLine(line: string): string[] {
+function splitCsvLine(line: string, delimiter = ','): string[] {
   const result: string[] = [];
   let current = '';
   let inQuotes = false;
@@ -318,7 +640,7 @@ function splitCsvLine(line: string): string[] {
     const ch = line[i];
     if (ch === '"') {
       inQuotes = !inQuotes;
-    } else if (ch === ',' && !inQuotes) {
+    } else if (ch === delimiter && !inQuotes) {
       result.push(current);
       current = '';
     } else {
@@ -379,7 +701,7 @@ export function convertRoundTripTradesToTrades(
       tradeId,
       symbol: ex.symbol,
       side: ex.side,
-      direction: ex.direction,
+      direction: ex.direction === 'IN_OUT' ? 'OUT' : ex.direction,
       quantity: ex.quantity,
       price: ex.price,
       commission: Number(ex.commission.toFixed(2)),
@@ -432,6 +754,29 @@ export function generateSampleMt5Csv(): string {
     '2026.11.18 14:20:00,50139,XAUUSD,buy,in,0.40,2651.20,99122,- 2.80,0.00,0.00,0.00,53 142.80,',
     '2026.11.18 15:10:45,50145,XAUUSD,sell,out,0.40,2644.70,99123,- 2.80,0.00,0.00,- 260.00,52 880.00,',
     'Balance: 52 880.00',
+  ].join('\n');
+}
+
+export function generateSampleMartingaleMt5Csv(): string {
+  return [
+    'Trade History Report',
+    'Name:,Martingale Grid Account',
+    'Account:,8849901 (USD)',
+    'Deals',
+    'Time,Deal,Symbol,Type,Direction,Volume,Price,Order,Commission,Fee,Swap,Profit,Balance,Comment',
+    '2026.11.19 08:05:00,60101,XAUUSD,buy,in,0.01,2648.00,88001,- 0.07,0.00,0.00,0.00,50 000.00,Martingale Basket',
+    '2026.11.19 08:22:14,60102,XAUUSD,buy,in,0.02,2643.50,88002,- 0.14,0.00,0.00,0.00,49 999.79,Martingale Basket',
+    '2026.11.19 08:47:30,60103,XAUUSD,buy,in,0.04,2639.00,88003,- 0.28,0.00,0.00,0.00,49 999.51,Martingale Basket',
+    '2026.11.19 09:15:42,60104,XAUUSD,buy,in,0.08,2634.00,88004,- 0.56,0.00,0.00,0.00,49 998.95,Martingale Basket',
+    '2026.11.19 09:41:10,60105,XAUUSD,buy,in,0.16,2629.50,88005,- 1.12,0.00,0.00,0.00,49 997.83,Martingale Basket',
+    '2026.11.19 10:08:05,60106,XAUUSD,buy,in,0.32,2625.00,88006,- 2.24,0.00,0.00,0.00,49 995.59,Martingale Basket',
+    '2026.11.19 10:36:18,60107,XAUUSD,sell,out,0.01,2634.50,88007,- 0.07,0.00,- 0.10,- 13.50,49 981.92,TP Basket',
+    '2026.11.19 10:36:18,60108,XAUUSD,sell,out,0.02,2634.50,88008,- 0.14,0.00,- 0.20,- 18.00,49 963.58,TP Basket',
+    '2026.11.19 10:36:19,60109,XAUUSD,sell,out,0.04,2634.50,88009,- 0.28,0.00,- 0.40,- 18.00,49 944.90,TP Basket',
+    '2026.11.19 10:36:19,60110,XAUUSD,sell,out,0.08,2634.50,88010,- 0.56,0.00,- 0.80,4.00,49 947.54,TP Basket',
+    '2026.11.19 10:36:20,60111,XAUUSD,sell,out,0.16,2634.50,88011,- 1.12,0.00,- 1.60,80.00,50 024.82,TP Basket',
+    '2026.11.19 10:36:20,60112,XAUUSD,sell,out,0.32,2634.50,88012,- 2.24,0.00,- 3.20,304.00,50 323.38,TP Basket',
+    'Balance: 50 323.38',
   ].join('\n');
 }
 

@@ -47,21 +47,37 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
   }, [trade.id, candles.length]);
 
   // Pre-compute execution markers aligned to candle timestamps
+  const isMultiLeg = trade.executions.length > 4;
   const allMarkers = useMemo(() => {
+    let inCounter = 0;
+    let outCounter = 0;
     const markers: SeriesMarker<Time>[] = trade.executions.map((ex) => {
       const aligned =
         Math.floor(new Date(ex.executedAt).getTime() / 1000 / barSeconds) * barSeconds;
       const isBuy = ex.side === 'BUY';
+      const isEntry =
+        ex.direction === 'IN' ||
+        (!ex.direction &&
+          ((trade.side === 'LONG' && isBuy) || (trade.side === 'SHORT' && !isBuy)));
+      if (isEntry) inCounter += 1;
+      else outCounter += 1;
+
+      const label = isMultiLeg
+        ? isEntry
+          ? `#${inCounter} (${ex.quantity})`
+          : `OUT${outCounter > 1 ? `#${outCounter}` : ''} (${ex.quantity})`
+        : `${ex.side} ${ex.quantity} @ ${formatPrice(ex.price, trade.assetClass, trade.symbol)}`;
+
       return {
         time: aligned as Time,
         position: isBuy ? 'belowBar' : 'aboveBar',
         color: isBuy ? '#1D6B4B' : '#B9443A',
         shape: isBuy ? 'arrowUp' : 'arrowDown',
-        text: `${ex.side} ${ex.quantity} @ ${formatPrice(ex.price, trade.assetClass, trade.symbol)}`,
+        text: label,
       };
     });
     return markers.sort((a, b) => Number(a.time) - Number(b.time));
-  }, [trade, barSeconds]);
+  }, [trade, barSeconds, isMultiLeg]);
 
   // Initialize TradingView Lightweight Chart
   useEffect(() => {
@@ -117,13 +133,21 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
     });
 
     // Entry & Exit horizontal price reference lines
+    const entryLegsCount = trade.executions.filter(
+      (ex) =>
+        ex.direction === 'IN' ||
+        (!ex.direction &&
+          ((trade.side === 'LONG' && ex.side === 'BUY') ||
+            (trade.side === 'SHORT' && ex.side === 'SELL')))
+    ).length;
+
     candleSeries.createPriceLine({
       price: trade.entryPrice,
       color: '#6E80B8',
       lineWidth: 1,
       lineStyle: 2,
       axisLabelVisible: true,
-      title: 'Entry',
+      title: entryLegsCount > 1 ? 'Avg Entry (BE)' : 'Entry',
     });
 
     candleSeries.createPriceLine({
@@ -222,7 +246,17 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
 
   const currentCandle = candles[Math.max(0, visibleCount - 1)];
   const tfLabel =
-    barSeconds >= 900 ? '15m' : barSeconds >= 300 ? '5m' : barSeconds >= 120 ? '2m' : '1m';
+    barSeconds >= 3600
+      ? '1h'
+      : barSeconds >= 1800
+        ? '30m'
+        : barSeconds >= 900
+          ? '15m'
+          : barSeconds >= 300
+            ? '5m'
+            : barSeconds >= 120
+              ? '2m'
+              : '1m';
 
   return (
     <div className="bg-[#FFFDF9] border border-[#1E1B18]/15 rounded-2xl overflow-hidden shadow-[0_2px_10px_rgba(30,27,24,0.04)]">
@@ -323,7 +357,7 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
       </div>
 
       {/* Candlestick Canvas */}
-      <div ref={containerRef} className="w-full h-[400px]" />
+      <div ref={containerRef} className="w-full h-[290px] sm:h-[400px]" />
 
       {/* Scrub Timeline */}
       <div className="px-5 py-2.5 border-t border-[#1E1B18]/12 bg-[#FAF4EE] flex items-center gap-4">

@@ -671,6 +671,222 @@ export function deleteTradeById(tradeId: string): boolean {
   return res.changes > 0;
 }
 
+export function mergeTradesByIds(tradeIds: string[]): {
+  mergedTrade: Trade;
+  trades: Trade[];
+} {
+  const uniqueIds = Array.from(new Set(tradeIds.map((id) => id.trim()).filter(Boolean)));
+  if (uniqueIds.length < 2) {
+    throw new Error('Select at least 2 trades to merge.');
+  }
+
+  const db = getDb();
+  const allTrades = listTrades();
+  const selected = uniqueIds.map((id) => allTrades.find((t) => t.id === id)).filter((t): t is Trade => Boolean(t));
+
+  if (selected.length !== uniqueIds.length) {
+    throw new Error('One or more selected trades could not be found.');
+  }
+
+  const baseSymbol = selected[0].symbol.toUpperCase();
+  const baseSide = selected[0].side;
+  const mismatch = selected.some(
+    (t) => t.symbol.toUpperCase() !== baseSymbol || t.side !== baseSide
+  );
+  if (mismatch) {
+    throw new Error('Selected trades must share the same symbol and side (LONG/SHORT) to merge.');
+  }
+
+  const chronological = [...selected].sort(
+    (a, b) => new Date(a.openTime).getTime() - new Date(b.openTime).getTime()
+  );
+  const primary = chronological[0];
+  const otherIds = chronological.slice(1).map((t) => t.id);
+
+  const combinedExecutions = chronological
+    .flatMap((t) => t.executions)
+    .sort((a, b) => new Date(a.executedAt).getTime() - new Date(b.executedAt).getTime());
+
+  let entryQty = 0;
+  let entryNotional = 0;
+  let exitQty = 0;
+  let exitNotional = 0;
+
+  for (const ex of combinedExecutions) {
+    const isEntry =
+      ex.direction === 'IN' ||
+      (!ex.direction &&
+        ((baseSide === 'LONG' && ex.side === 'BUY') ||
+          (baseSide === 'SHORT' && ex.side === 'SELL')));
+    if (isEntry) {
+      entryQty += ex.quantity;
+      entryNotional += ex.price * ex.quantity;
+    } else {
+      exitQty += ex.quantity;
+      exitNotional += ex.price * ex.quantity;
+    }
+  }
+
+  const totalQty =
+    entryQty > 1e-8
+      ? Number(entryQty.toFixed(4))
+      : Number(chronological.reduce((s, t) => s + t.quantity, 0).toFixed(4));
+
+  const fallbackInNotional = chronological.reduce((s, t) => s + t.entryPrice * t.quantity, 0);
+  const fallbackOutNotional = chronological.reduce((s, t) => s + t.exitPrice * t.quantity, 0);
+  const fallbackQty = chronological.reduce((s, t) => s + t.quantity, 0);
+
+  const entryPrice =
+    entryQty > 1e-8
+      ? Number((entryNotional / entryQty).toFixed(5))
+      : fallbackQty > 1e-8
+        ? Number((fallbackInNotional / fallbackQty).toFixed(5))
+        : primary.entryPrice;
+
+  const exitPrice =
+    exitQty > 1e-8
+      ? Number((exitNotional / exitQty).toFixed(5))
+      : fallbackQty > 1e-8
+        ? Number((fallbackOutNotional / fallbackQty).toFixed(5))
+        : primary.exitPrice;
+
+  const openTime =
+    combinedExecutions.length > 0
+      ? combinedExecutions[0].executedAt
+      : chronological[0].openTime;
+
+  const closeTime = chronological.reduce(
+    (latest, t) =>
+      new Date(t.closeTime).getTime() > new Date(latest).getTime() ? t.closeTime : latest,
+    chronological[0].closeTime
+  );
+
+  const holdDurationSec = Math.max(
+    0,
+    Math.round((new Date(closeTime).getTime() - new Date(openTime).getTime()) / 1000)
+  );
+
+  const commission = Number(
+    chronological.reduce((s, t) => s + t.commission, 0).toFixed(2)
+  );
+  const swap = Number(
+    chronological.reduce((s, t) => s + (t.swap ?? 0), 0).toFixed(2)
+  );
+  const grossPnl = Number(
+    chronological.reduce((s, t) => s + t.grossPnl, 0).toFixed(2)
+  );
+  const netPnl = Number(
+    chronological.reduce((s, t) => s + t.netPnl, 0).toFixed(2)
+  );
+  const notional = entryPrice * totalQty;
+  const netRoi = notional > 0 ? Number(((netPnl / notional) * 100).toFixed(2)) : 0;
+
+  const initialRiskSum = Number(
+    chronological.reduce((s, t) => s + t.initialRisk, 0).toFixed(2)
+  );
+  const initialRisk =
+    initialRiskSum > 0
+      ? initialRiskSum
+      : Math.max(120, Number((Math.abs(netPnl) * 0.55).toFixed(2)));
+  const rMultiple = initialRisk > 0 ? Number((netPnl / initialRisk).toFixed(2)) : 0;
+  const status: Trade['status'] =
+    Math.abs(netPnl) < 2 ? 'BREAKEVEN' : netPnl > 0 ? 'WIN' : 'LOSS';
+
+  const setupTags = Array.from(
+    new Set(chronological.flatMap((t) => t.setupTags).filter((s) => s.trim()))
+  );
+  const mistakeTags = Array.from(
+    new Set(chronological.flatMap((t) => t.mistakeTags).filter((s) => s.trim()))
+  );
+  const playbookId = chronological.find((t) => t.playbookId)?.playbookId ?? null;
+  const rating = Math.round(
+    chronological.reduce((s, t) => s + t.rating, 0) / chronological.length
+  );
+
+  const tx = db.transaction(() => {
+    const placeholders = otherIds.map(() => '?').join(',');
+
+    // Reassign all child executions to the surviving primary trade ID
+    db.prepare(
+      `UPDATE executions SET trade_id = ? WHERE trade_id IN (${placeholders})`
+    ).run(primary.id, ...otherIds);
+
+    // Keep primary's journal if present, otherwise adopt first available journal from merged trades
+    const primaryJournal = db
+      .prepare('SELECT id FROM journal_entries WHERE trade_id = ?')
+      .get(primary.id) as { id: string } | undefined;
+
+    if (!primaryJournal) {
+      const donorJournal = db
+        .prepare(`SELECT id FROM journal_entries WHERE trade_id IN (${placeholders}) LIMIT 1`)
+        .get(...otherIds) as { id: string } | undefined;
+      if (donorJournal) {
+        db.prepare('UPDATE journal_entries SET trade_id = ? WHERE id = ?').run(
+          primary.id,
+          donorJournal.id
+        );
+      }
+    }
+
+    db.prepare(`DELETE FROM journal_entries WHERE trade_id IN (${placeholders})`).run(
+      ...otherIds
+    );
+
+    db.prepare(`
+      UPDATE trades
+      SET status = @status,
+          open_time = @openTime,
+          close_time = @closeTime,
+          entry_price = @entryPrice,
+          exit_price = @exitPrice,
+          quantity = @quantity,
+          commission = @commission,
+          swap = @swap,
+          gross_pnl = @grossPnl,
+          net_pnl = @netPnl,
+          net_roi = @netRoi,
+          initial_risk = @initialRisk,
+          r_multiple = @rMultiple,
+          hold_duration_sec = @holdDurationSec,
+          playbook_id = @playbookId,
+          setup_tags_json = @setupTagsJson,
+          mistake_tags_json = @mistakeTagsJson,
+          rating = @rating
+      WHERE id = @id
+    `).run({
+      id: primary.id,
+      status,
+      openTime,
+      closeTime,
+      entryPrice,
+      exitPrice,
+      quantity: totalQty,
+      commission,
+      swap,
+      grossPnl,
+      netPnl,
+      netRoi,
+      initialRisk,
+      rMultiple,
+      holdDurationSec,
+      playbookId,
+      setupTagsJson: JSON.stringify(setupTags),
+      mistakeTagsJson: JSON.stringify(mistakeTags),
+      rating,
+    });
+
+    db.prepare(`DELETE FROM trades WHERE id IN (${placeholders})`).run(...otherIds);
+  });
+
+  tx();
+  const refreshed = listTrades();
+  const mergedTrade = refreshed.find((t) => t.id === primary.id);
+  if (!mergedTrade) {
+    throw new Error('Failed to retrieve merged trade.');
+  }
+  return { mergedTrade, trades: refreshed };
+}
+
 export function clearTradesData(scope: 'sample' | 'all'): {
   trades: Trade[];
   dailyJournals: JournalEntry[];

@@ -40,9 +40,11 @@ export function generateSyntheticCandles(trade: Trade): {
   const closeMs = new Date(trade.closeTime).getTime();
   const durationSec = Math.max(120, Math.round((closeMs - openMs) / 1000));
 
-  // Choose bar resolution so trade spans ~14-35 candles cleanly
+  // Choose bar resolution so even multi-day Martingale baskets stay clean (~18-90 candles)
   let barSeconds = 60;
-  if (durationSec > 7200) barSeconds = 900; // 15m
+  if (durationSec > 172800) barSeconds = 3600; // 1h
+  else if (durationSec > 57600) barSeconds = 1800; // 30m
+  else if (durationSec > 7200) barSeconds = 900; // 15m
   else if (durationSec > 2400) barSeconds = 300; // 5m
   else if (durationSec > 900) barSeconds = 120; // 2m
 
@@ -50,8 +52,8 @@ export function generateSyntheticCandles(trade: Trade): {
   const entryBar = alignTime(openMs);
   const exitBar = Math.max(entryBar + barSeconds * 2, alignTime(closeMs));
 
-  const preBars = 28;
-  const postBars = 16;
+  const preBars = 24;
+  const postBars = 14;
   const startBar = entryBar - preBars * barSeconds;
   const endBar = exitBar + postBars * barSeconds;
 
@@ -62,33 +64,45 @@ export function generateSyntheticCandles(trade: Trade): {
   const decimals = isForex ? 4 : 2;
   const roundP = (v: number) => Number(v.toFixed(decimals));
 
-  const priceSpan = Math.max(
-    Math.abs(trade.exitPrice - trade.entryPrice),
-    trade.entryPrice * (isForex ? 0.0012 : 0.004)
+  // Chronological anchors from actual executions (falls back to weighted entry/exit if none)
+  const sortedExecs = [...trade.executions].sort(
+    (a, b) => new Date(a.executedAt).getTime() - new Date(b.executedAt).getTime()
   );
-  const stepVol = priceSpan * 0.14;
-
-  // Build key anchor points from executions or entry/exit
   const anchors = new Map<number, number>();
-  anchors.set(entryBar, trade.entryPrice);
-  for (const ex of trade.executions) {
-    anchors.set(alignTime(new Date(ex.executedAt).getTime()), ex.price);
+  if (sortedExecs.length > 0) {
+    for (const ex of sortedExecs) {
+      anchors.set(alignTime(new Date(ex.executedAt).getTime()), ex.price);
+    }
+    if (!anchors.has(entryBar)) anchors.set(entryBar, sortedExecs[0].price);
+    if (!anchors.has(exitBar)) anchors.set(exitBar, sortedExecs[sortedExecs.length - 1].price);
+  } else {
+    anchors.set(entryBar, trade.entryPrice);
+    anchors.set(exitBar, trade.exitPrice);
   }
-  anchors.set(exitBar, trade.exitPrice);
 
   const sortedAnchorTimes = Array.from(anchors.keys()).sort((a, b) => a - b);
+  const anchorPrices = Array.from(anchors.values());
+  const minAnchor = Math.min(...anchorPrices, trade.entryPrice, trade.exitPrice);
+  const maxAnchor = Math.max(...anchorPrices, trade.entryPrice, trade.exitPrice);
+
+  const priceSpan = Math.max(
+    maxAnchor - minAnchor,
+    trade.entryPrice * (isForex ? 0.0012 : 0.004)
+  );
+  const stepVol = priceSpan * 0.12;
 
   // Pre-compute target closes across every bar
   const closes: number[] = new Array(totalBars);
   const entryIdx = Math.round((entryBar - startBar) / barSeconds);
   const exitIdx = Math.round((exitBar - startBar) / barSeconds);
+  const firstAnchorPrice = anchors.get(sortedAnchorTimes[0]) ?? trade.entryPrice;
 
-  // Pre-entry walk leading smoothly into entryPrice
-  closes[entryIdx] = trade.entryPrice;
+  // Pre-entry walk leading smoothly into the first fill price
+  closes[entryIdx] = firstAnchorPrice;
   const preTrendSign = trade.side === 'LONG' ? 1 : -1;
   for (let i = entryIdx - 1; i >= 0; i--) {
-    const drift = -preTrendSign * stepVol * 0.18;
-    const noise = (rng() - 0.5) * stepVol * 1.1;
+    const drift = -preTrendSign * stepVol * 0.16;
+    const noise = (rng() - 0.5) * stepVol * 1.05;
     closes[i] = Math.max(0.0001, closes[i + 1] - drift + noise);
   }
 
@@ -108,7 +122,7 @@ export function generateSyntheticCandles(trade: Trade): {
     for (let k = 1; k < span; k++) {
       const progress = k / span;
       const base = pA + (pB - pA) * progress;
-      const archNoise = Math.sin(progress * Math.PI) * (rng() - 0.48) * stepVol * 1.6;
+      const archNoise = Math.sin(progress * Math.PI) * (rng() - 0.48) * stepVol * 1.4;
       closes[idxA + k] = Math.max(0.0001, base + archNoise);
     }
   }

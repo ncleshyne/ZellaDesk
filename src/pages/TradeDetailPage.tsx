@@ -128,6 +128,66 @@ export function TradeDetailPage({
     [tags]
   );
 
+  const scalingSummary = useMemo(() => {
+    const sorted = [...trade.executions].sort(
+      (a, b) => new Date(a.executedAt).getTime() - new Date(b.executedAt).getTime()
+    );
+    let inCount = 0;
+    let outCount = 0;
+    let runningOpenQty = 0;
+    let runningEntryQty = 0;
+    let runningEntryNotional = 0;
+    let swapSum = 0;
+    const entryQtys: number[] = [];
+
+    const rows = sorted.map((ex) => {
+      const isEntry =
+        ex.direction === 'IN' ||
+        (!ex.direction &&
+          ((trade.side === 'LONG' && ex.side === 'BUY') ||
+            (trade.side === 'SHORT' && ex.side === 'SELL')));
+
+      let legLabel: string;
+      if (isEntry) {
+        inCount += 1;
+        runningOpenQty += ex.quantity;
+        runningEntryQty += ex.quantity;
+        runningEntryNotional += ex.price * ex.quantity;
+        entryQtys.push(ex.quantity);
+        legLabel = `IN #${inCount}`;
+      } else {
+        outCount += 1;
+        runningOpenQty = Math.max(0, runningOpenQty - ex.quantity);
+        legLabel = `OUT #${outCount}`;
+      }
+
+      swapSum += ex.swap ?? 0;
+      const runningBePrice =
+        runningEntryQty > 1e-8 ? runningEntryNotional / runningEntryQty : trade.entryPrice;
+
+      return {
+        ex,
+        isEntry,
+        legLabel,
+        runningOpenQty: Number(runningOpenQty.toFixed(4)),
+        runningBePrice,
+      };
+    });
+
+    const minLot = entryQtys.length > 0 ? Math.min(...entryQtys) : trade.quantity;
+    const maxLot = entryQtys.length > 0 ? Math.max(...entryQtys) : trade.quantity;
+    const netSwap = trade.swap !== undefined ? trade.swap : Number(swapSum.toFixed(2));
+
+    return {
+      rows,
+      entryLegsCount: inCount,
+      exitLegsCount: outCount,
+      minLot,
+      maxLot,
+      netSwap,
+    };
+  }, [trade]);
+
   const toggleSetup = (name: string) => {
     setSetupTags((prev) =>
       prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name]
@@ -253,6 +313,11 @@ export function TradeDetailPage({
               >
                 {trade.status}
               </span>
+              {scalingSummary.entryLegsCount > 1 && (
+                <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-[#DCE1F2] border border-[#1E1B18]/20 text-[#1E1B18]">
+                  {scalingSummary.entryLegsCount} pos
+                </span>
+              )}
             </div>
             <p className="text-xs text-[#544D4A] font-mono tabular-nums mt-1">
               {formatDateTimeShort(trade.openTime)} → {formatDateTimeShort(trade.closeTime)} · Hold{' '}
@@ -384,44 +449,137 @@ export function TradeDetailPage({
             </div>
           </SurfaceCard>
 
+          {/* Martingale / Position Scaling Breakdown */}
+          {scalingSummary.entryLegsCount > 1 && (
+            <SurfaceCard className="p-4 bg-[#DCE1F2]/35 border-[#B4BEDE]">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h3 className="font-display text-xs font-semibold uppercase tracking-[0.08em] text-[#1E1B18]">
+                  Martingale / Position Scaling Breakdown
+                </h3>
+                <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FFFDF9] border border-[#1E1B18]/18 text-[#1E1B18]">
+                  {scalingSummary.entryLegsCount} in · {scalingSummary.exitLegsCount} out
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 font-mono tabular-nums">
+                <div>
+                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+                    Entry Layers
+                  </span>
+                  <span className="text-sm font-semibold text-[#1E1B18]">
+                    {scalingSummary.entryLegsCount} positions
+                  </span>
+                </div>
+                <div>
+                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+                    Total Lots / Qty
+                  </span>
+                  <span className="text-sm font-semibold text-[#1E1B18]">{trade.quantity}</span>
+                </div>
+                <div>
+                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+                    Lot Sizing Range
+                  </span>
+                  <span className="text-sm font-semibold text-[#1E1B18]">
+                    {scalingSummary.minLot === scalingSummary.maxLot
+                      ? scalingSummary.minLot
+                      : `${scalingSummary.minLot} → ${scalingSummary.maxLot}`}
+                  </span>
+                </div>
+                <div>
+                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+                    Avg Entry (BE)
+                  </span>
+                  <span className="text-sm font-semibold text-[#1E1B18]">
+                    {formatPrice(trade.entryPrice, trade.assetClass, trade.symbol)}
+                  </span>
+                </div>
+                <div>
+                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+                    Net Swap
+                  </span>
+                  <span
+                    className={cn(
+                      'text-sm font-semibold',
+                      scalingSummary.netSwap >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                    )}
+                  >
+                    {formatCurrency(scalingSummary.netSwap, { signed: true })}
+                  </span>
+                </div>
+              </div>
+            </SurfaceCard>
+          )}
+
           {/* Executions Ledger */}
           <SurfaceCard className="overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#1E1B18]/12">
+            <div className="px-5 py-3.5 border-b border-[#1E1B18]/12 flex items-center justify-between gap-2">
               <h3 className="font-display text-sm font-semibold uppercase tracking-[0.06em] text-[#1E1B18]">
-                Order Executions ({trade.executions.length})
+                Order Executions ({scalingSummary.rows.length})
               </h3>
+              {scalingSummary.entryLegsCount > 1 && (
+                <span className="text-[11px] font-mono text-[#544D4A]">
+                  Cumulative open size &amp; running break-even average
+                </span>
+              )}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#FBEBF0] font-display text-[11px] uppercase tracking-[0.06em] text-[#544D4A] border-b border-[#1E1B18]/12">
                   <tr>
-                    <th className="py-2.5 px-4 font-semibold">Timestamp</th>
-                    <th className="py-2.5 px-4 font-semibold">Action</th>
-                    <th className="py-2.5 px-4 font-semibold text-right">Quantity</th>
-                    <th className="py-2.5 px-4 font-semibold text-right">Fill Price</th>
-                    <th className="py-2.5 px-4 font-semibold text-right">Fee</th>
+                    <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Leg</th>
+                    <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Timestamp</th>
+                    <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Action</th>
+                    <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Quantity</th>
+                    <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Fill Price</th>
+                    <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Running Pos</th>
+                    <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Avg Entry (BE)</th>
+                    <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Fee</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#1E1B18]/10 font-mono tabular-nums">
-                  {trade.executions.map((ex) => (
+                  {scalingSummary.rows.map(({ ex, isEntry, legLabel, runningOpenQty, runningBePrice }) => (
                     <tr key={ex.id} className="hover:bg-[#FAF4EE]">
-                      <td className="py-2.5 px-4 text-[#544D4A]">
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <span
+                          className={cn(
+                            'inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-md border',
+                            isEntry
+                              ? 'bg-[#DCECE1] text-[#1D6B4B] border-[#94BEA3]'
+                              : 'bg-[#FCE0D8] text-[#B9443A] border-[#E8A598]'
+                          )}
+                        >
+                          {legLabel}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3 text-[#544D4A] whitespace-nowrap">
                         {formatDateTimeShort(ex.executedAt)}
                       </td>
                       <td
                         className={cn(
-                          'py-2.5 px-4 font-semibold',
+                          'py-2.5 px-3 font-semibold whitespace-nowrap',
                           ex.side === 'BUY' ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
                         )}
                       >
                         {ex.side}
                       </td>
-                      <td className="py-2.5 px-4 text-right text-[#1E1B18]">{ex.quantity}</td>
-                      <td className="py-2.5 px-4 text-right text-[#1E1B18] font-medium">
+                      <td className="py-2.5 px-3 text-right text-[#1E1B18]">{ex.quantity}</td>
+                      <td className="py-2.5 px-3 text-right text-[#1E1B18] font-medium">
                         {formatPrice(ex.price, trade.assetClass, trade.symbol)}
                       </td>
-                      <td className="py-2.5 px-4 text-right text-[#544D4A]">
-                        {formatCurrency(ex.commission)}
+                      <td className="py-2.5 px-3 text-right text-[#1E1B18]">
+                        {runningOpenQty.toFixed(2)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right text-[#544D4A]">
+                        {formatPrice(runningBePrice, trade.assetClass, trade.symbol)}
+                      </td>
+                      <td className="py-2.5 px-3 text-right text-[#544D4A] whitespace-nowrap">
+                        <span>{formatCurrency(ex.commission)}</span>
+                        {ex.swap !== undefined && ex.swap !== 0 && (
+                          <span className="block text-[10px] text-[#8B827E]">
+                            Swap {ex.swap >= 0 ? '+' : ''}
+                            {formatCurrency(ex.swap)}
+                          </span>
+                        )}
                       </td>
                     </tr>
                   ))}

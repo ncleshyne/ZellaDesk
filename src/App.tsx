@@ -247,6 +247,21 @@ export default function App() {
     }
   };
 
+  const handleMergeTrades = async (tradeIds: string[]) => {
+    const res = await fetch('/api/trades/merge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tradeIds }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Unable to merge selected trades.');
+    }
+    if (Array.isArray(data.trades)) {
+      setTrades(data.trades);
+    }
+  };
+
   const headerTitle =
     route === 'dashboard'
       ? 'Performance Dashboard'
@@ -336,6 +351,7 @@ export default function App() {
               onSelectTrade={(id) => navigate(`/trades/${id}`)}
               onOpenImport={() => setImportModalOpen(true)}
               onClearTrades={handleClearTrades}
+              onMergeTrades={handleMergeTrades}
             />
           ) : route === 'trade-detail' ? (
             activeTrade ? (

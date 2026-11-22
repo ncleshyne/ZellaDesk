@@ -34,7 +34,7 @@ export function FilterBar({ filters, onChange, symbols, setupTags }: FilterBarPr
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FFFDF9] border border-[#1E1B18]/15 rounded-2xl px-4 py-3">
       {/* Date Range Segmented Control */}
-      <div className="flex items-center gap-1 bg-[#FBEBF0] border border-[#1E1B18]/15 rounded-xl p-1">
+      <div className="flex items-center gap-1 bg-[#FBEBF0] border border-[#1E1B18]/15 rounded-xl p-1 overflow-x-auto max-w-full">
         {DATE_RANGES.map((dr) => {
           const active = filters.dateRange === dr.key;
           return (
