@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-canvas: #FBEBF0;
+    --bg-surface: #FFFDF9;
+    --bg-surface-elevated: #F5ECE9;
+    --border-subtle: rgba(30, 27, 24, 0.14);
+    --accent-yellow: #EAE090;
+    --accent-periwinkle: #C4CBE4;
+    --profit-sage: #74B49B;
+    --loss-peach: #E88B7D;
+    --font-display: 'Jost', system-ui, -apple-system, sans-serif;
+    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --font-script: 'Satisfy', cursive;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background-color: var(--bg-canvas);
+    color: #1E1B18;
+    letter-spacing: 0.01em;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-script {
+    font-family: var(--font-script);
+  }
+
+  .font-mono, .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Custom soft pastel scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FBEBF0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D8C2CA;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #BFA3AE;
+}
