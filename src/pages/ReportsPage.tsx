@@ -111,7 +111,7 @@ export function ReportsPage({
       {/* Main Chart Card */}
       <SurfaceCard className="p-6">
         <div className="mb-5">
-          <h3 className="font-display text-base font-semibold uppercase tracking-[0.06em] text-[#1E1B18]">
+          <h3 className="font-heading text-lg tracking-[0.01em] text-[#1E1B18]">
             {activeTabMeta.label} Performance
           </h3>
           <p className="text-xs text-[#544D4A] mt-0.5">{activeTabMeta.subtitle}</p>
@@ -238,7 +238,7 @@ export function ReportsPage({
       {/* Detailed Breakdown Table */}
       <SurfaceCard className="overflow-hidden">
         <div className="px-5 py-3.5 border-b border-[#1E1B18]/12">
-          <h4 className="font-display text-sm font-semibold uppercase tracking-[0.06em] text-[#1E1B18]">
+          <h4 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
             Segment Statistics
           </h4>
         </div>

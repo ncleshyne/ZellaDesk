@@ -60,7 +60,7 @@ export function CsvImportModal({
   const [isDragging, setIsDragging] = useState(false);
   const [defaultSetupTag, setDefaultSetupTag] = useState('');
   const [customSetupTag, setCustomSetupTag] = useState('');
-  const [groupingMode, setGroupingMode] = useState<GroupingMode>('CYCLE');
+  const [groupingMode, setGroupingMode] = useState<GroupingMode>('FIFO');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [importSummary, setImportSummary] = useState<ImportResultSummary | null>(null);
@@ -141,7 +141,7 @@ export function CsvImportModal({
   const handleLoadSampleStandard = () => {
     setErrorMsg(null);
     setImportSummary(null);
-    setFileName('zelladesk_standard_executions.csv');
+    setFileName('deltazero_standard_executions.csv');
     setCsvText(generateSampleStandardCsv());
   };
 
@@ -191,7 +191,7 @@ export function CsvImportModal({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#1E1B18]/12 bg-[#FAF4EE]">
           <div>
-            <h2 className="font-display text-lg font-semibold uppercase tracking-[0.04em] text-[#1E1B18]">
+            <h2 className="font-heading text-xl tracking-[0.01em] text-[#1E1B18]">
               Import Trades &amp; Executions
             </h2>
             <p className="text-xs text-[#544D4A] mt-0.5">
@@ -339,13 +339,25 @@ export function CsvImportModal({
                         Position Grouping Mode
                       </div>
                       <div className="text-[11px] text-[#544D4A]">
-                        {groupingMode === 'CYCLE'
-                          ? 'Groups all Martingale / grid layers from flat (0) back to flat (0) into 1 unified trade.'
-                          : 'Splits each individual closing fill into a separate FIFO round-trip trade.'}
+                        {groupingMode === 'FIFO'
+                          ? 'Matches every closed broker position 1-to-1 with exact MT5 / FIFO totals.'
+                          : 'Groups all Martingale / grid layers from flat (0) back to flat (0) into 1 unified trade.'}
                       </div>
                     </div>
 
                     <div className="flex items-center gap-1 bg-[#FFFDF9] border border-[#1E1B18]/15 rounded-xl p-1">
+                      <button
+                        type="button"
+                        onClick={() => setGroupingMode('FIFO')}
+                        className={cn(
+                          'px-3 py-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.06em] rounded-lg transition-colors cursor-pointer whitespace-nowrap',
+                          groupingMode === 'FIFO'
+                            ? 'bg-[#1E1B18] text-[#FFFDF9]'
+                            : 'text-[#544D4A] hover:text-[#1E1B18]'
+                        )}
+                      >
+                        Per-Position / FIFO (Exact Match)
+                      </button>
                       <button
                         type="button"
                         onClick={() => setGroupingMode('CYCLE')}
@@ -357,18 +369,6 @@ export function CsvImportModal({
                         )}
                       >
                         Martingale / Cycle (0 → Flat)
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setGroupingMode('FIFO')}
-                        className={cn(
-                          'px-3 py-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.06em] rounded-lg transition-colors cursor-pointer whitespace-nowrap',
-                          groupingMode === 'FIFO'
-                            ? 'bg-[#1E1B18] text-[#FFFDF9]'
-                            : 'text-[#544D4A] hover:text-[#1E1B18]'
-                        )}
-                      >
-                        Per-Exit FIFO
                       </button>
                     </div>
                   </div>
@@ -428,7 +428,7 @@ export function CsvImportModal({
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[#1E1B18]/10 font-mono tabular-nums">
-                            {parsedResult.trades.map((t, idx) => {
+                            {parsedResult.trades.slice(0, 150).map((t, idx) => {
                               const resolvedSetup = t.setupTag || effectiveDefaultTag;
                               const commSwapTotal = t.commission - t.swap;
                               return (
@@ -510,6 +510,11 @@ export function CsvImportModal({
                           </tbody>
                         </table>
                       </div>
+                      {parsedResult.trades.length > 150 && (
+                        <div className="px-4 py-2 bg-[#FAF4EE] border-t border-[#1E1B18]/12 text-[11px] font-mono text-[#544D4A]">
+                          Showing first 150 of {parsedResult.trades.length} parsed trades — all {parsedResult.trades.length} will be imported.
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 text-xs text-[#945D14] bg-[#F4EDC0] border border-[#D9CF84] rounded-xl px-3 py-2.5">

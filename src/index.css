@@ -10,10 +10,11 @@
     --accent-periwinkle: #C4CBE4;
     --profit-sage: #74B49B;
     --loss-peach: #E88B7D;
-    --font-display: 'Jost', system-ui, -apple-system, sans-serif;
-    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    --font-script: 'Satisfy', cursive;
+    --font-heading: 'Abril Fatface', Georgia, serif;
+    --font-brand: 'Abril Fatface', Georgia, serif;
+    --font-display: 'Lato', system-ui, -apple-system, sans-serif;
+    --font-body: 'Lato', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Lato', system-ui, -apple-system, sans-serif;
   }
 
   body {
@@ -23,16 +24,17 @@
     letter-spacing: 0.01em;
   }
 
-  h1, h2, h3, h4, .font-display {
-    font-family: var(--font-display);
+  h1, h2, h3, h4, .font-brand, .font-heading {
+    font-family: var(--font-heading);
+    font-weight: 400;
   }
 
-  .font-script {
-    font-family: var(--font-script);
+  .font-display {
+    font-family: var(--font-body);
   }
 
   .font-mono, .tabular-nums {
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
   .font-mono {

@@ -7,6 +7,7 @@ import { DayTradesDrawer } from '../components/DayTradesDrawer';
 import { FilterBar } from '../components/FilterBar';
 import { KpiSummaryRow } from '../components/KpiSummaryRow';
 import { PnlCalendar } from '../components/PnlCalendar';
+import { YearlyOverview } from '../components/YearlyOverview';
 
 interface DashboardPageProps {
   trades: Trade[];
@@ -26,10 +27,15 @@ export function DashboardPage({
   onSelectTrade,
 }: DashboardPageProps) {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [calendarFocusMonth, setCalendarFocusMonth] = useState<{
+    year: number;
+    month: number;
+  } | null>(null);
 
   const referenceNow = useMemo(() => {
     if (trades.length > 0) {
-      return new Date(trades[0].closeTime);
+      const maxMs = Math.max(...trades.map((t) => new Date(t.closeTime).getTime()));
+      return new Date(maxMs);
     }
     return new Date();
   }, [trades]);
@@ -62,7 +68,16 @@ export function DashboardPage({
 
       <DashboardChartsRow metrics={metrics} />
 
-      <PnlCalendar trades={filteredTrades} onSelectDay={setSelectedDay} />
+      <PnlCalendar
+        trades={filteredTrades}
+        onSelectDay={setSelectedDay}
+        focusMonth={calendarFocusMonth}
+      />
+
+      <YearlyOverview
+        trades={filteredTrades}
+        onInspectMonth={(year, month) => setCalendarFocusMonth({ year, month })}
+      />
 
       <DayTradesDrawer
         dateKey={selectedDay}

@@ -43,7 +43,7 @@ export function DayTradesDrawer({
             <p className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A]">
               Daily Execution Breakdown
             </p>
-            <h3 className="font-display text-lg font-semibold tracking-tight text-[#1E1B18] mt-0.5">
+            <h3 className="font-heading text-xl tracking-[0.01em] text-[#1E1B18] mt-0.5">
               {formattedDate}
             </h3>
             <div className="flex items-center gap-2 mt-2 text-xs text-[#544D4A] font-mono tabular-nums">

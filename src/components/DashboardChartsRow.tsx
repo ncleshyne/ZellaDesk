@@ -28,7 +28,7 @@ export function DashboardChartsRow({ metrics }: DashboardChartsRowProps) {
       <SurfaceCard className="p-5">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="font-display text-sm font-semibold uppercase tracking-[0.06em] text-[#1E1B18]">
+            <h3 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
               Cumulative Net P&amp;L &amp; Drawdown
             </h3>
             <p className="text-xs text-[#544D4A] mt-0.5">
@@ -139,7 +139,7 @@ export function DashboardChartsRow({ metrics }: DashboardChartsRowProps) {
       <SurfaceCard className="p-5">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="font-display text-sm font-semibold uppercase tracking-[0.06em] text-[#1E1B18]">
+            <h3 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
               Daily Net P&amp;L
             </h3>
             <p className="text-xs text-[#544D4A] mt-0.5">

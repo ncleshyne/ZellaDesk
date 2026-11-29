@@ -72,10 +72,13 @@ export function TradesPage({
     [trades]
   );
 
-  const referenceNow = useMemo(
-    () => (trades.length > 0 ? new Date(trades[0].closeTime) : new Date()),
-    [trades]
-  );
+  const referenceNow = useMemo(() => {
+    if (trades.length > 0) {
+      const maxMs = Math.max(...trades.map((t) => new Date(t.closeTime).getTime()));
+      return new Date(maxMs);
+    }
+    return new Date();
+  }, [trades]);
 
   const displayedTrades = useMemo(() => {
     const base = filterTrades(trades, filters, referenceNow);
@@ -491,7 +494,7 @@ export function TradesPage({
           />
           <div className="relative z-10 w-full max-w-md bg-[#FFFDF9] border border-[#1E1B18]/20 rounded-2xl overflow-hidden shadow-2xl">
             <div className="flex items-center justify-between px-5 py-4 border-b border-[#1E1B18]/12 bg-[#FAF4EE]">
-              <h3 className="font-display text-base font-semibold uppercase tracking-[0.04em] text-[#1E1B18]">
+              <h3 className="font-heading text-lg tracking-[0.01em] text-[#1E1B18]">
                 Clear Trading Data
               </h3>
               <button

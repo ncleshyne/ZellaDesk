@@ -289,7 +289,7 @@ export function TradeDetailPage({
 
           <div>
             <div className="flex items-center gap-3">
-              <h2 className="font-display text-xl font-semibold uppercase tracking-[0.04em] text-[#1E1B18]">
+              <h2 className="font-heading text-2xl tracking-[0.01em] text-[#1E1B18]">
                 {trade.symbol}
               </h2>
               <span
@@ -453,7 +453,7 @@ export function TradeDetailPage({
           {scalingSummary.entryLegsCount > 1 && (
             <SurfaceCard className="p-4 bg-[#DCE1F2]/35 border-[#B4BEDE]">
               <div className="flex items-center justify-between gap-2 mb-3">
-                <h3 className="font-display text-xs font-semibold uppercase tracking-[0.08em] text-[#1E1B18]">
+                <h3 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
                   Martingale / Position Scaling Breakdown
                 </h3>
                 <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FFFDF9] border border-[#1E1B18]/18 text-[#1E1B18]">
@@ -513,7 +513,7 @@ export function TradeDetailPage({
           {/* Executions Ledger */}
           <SurfaceCard className="overflow-hidden">
             <div className="px-5 py-3.5 border-b border-[#1E1B18]/12 flex items-center justify-between gap-2">
-              <h3 className="font-display text-sm font-semibold uppercase tracking-[0.06em] text-[#1E1B18]">
+              <h3 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
                 Order Executions ({scalingSummary.rows.length})
               </h3>
               {scalingSummary.entryLegsCount > 1 && (
@@ -594,7 +594,7 @@ export function TradeDetailPage({
           {/* Playbook & Tags */}
           <SurfaceCard className="p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-sm font-semibold uppercase tracking-[0.06em] text-[#1E1B18]">
+              <h3 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
                 Playbook &amp; Tagging
               </h3>
               <SelectInput
@@ -720,7 +720,7 @@ export function TradeDetailPage({
           {/* Rich Notes Editor with Templates */}
           <SurfaceCard className="p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-sm font-semibold uppercase tracking-[0.06em] text-[#1E1B18]">
+              <h3 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
                 Trade Journal &amp; Notes
               </h3>
               <SelectInput

@@ -85,7 +85,7 @@ export function PlaybooksPage({
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-lg font-semibold uppercase tracking-[0.04em] text-[#1E1B18]">
+          <h2 className="font-heading text-xl tracking-[0.01em] text-[#1E1B18]">
             Strategy Playbooks
           </h2>
           <p className="text-xs text-[#544D4A] mt-0.5">
@@ -122,7 +122,7 @@ export function PlaybooksPage({
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h3 className="font-display text-base font-semibold uppercase tracking-[0.03em] text-[#1E1B18]">
+                      <h3 className="font-heading text-lg tracking-[0.01em] text-[#1E1B18]">
                         {playbook.name}
                       </h3>
                       <div className="flex items-center gap-2 text-xs text-[#544D4A] mt-1">
@@ -274,7 +274,7 @@ export function PlaybooksPage({
             className="relative z-10 w-full max-w-xl bg-[#FFFDF9] border border-[#1E1B18]/20 rounded-2xl overflow-hidden shadow-2xl"
           >
             <div className="flex items-center justify-between px-6 py-4 border-b border-[#1E1B18]/12 bg-[#FAF4EE]">
-              <h3 className="font-display text-base font-semibold uppercase tracking-[0.04em] text-[#1E1B18]">
+              <h3 className="font-heading text-lg tracking-[0.01em] text-[#1E1B18]">
                 Create Strategy Playbook
               </h3>
               <button

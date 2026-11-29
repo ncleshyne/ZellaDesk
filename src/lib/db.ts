@@ -86,6 +86,7 @@ export function getDb(): Database.Database {
 
     CREATE TABLE IF NOT EXISTS raw_executions (
       id TEXT PRIMARY KEY,
+      dedup_key TEXT UNIQUE,
       symbol TEXT NOT NULL,
       side TEXT NOT NULL,
       direction TEXT,
@@ -98,8 +99,7 @@ export function getDb(): Database.Database {
       executed_at_norm TEXT NOT NULL,
       asset_class TEXT NOT NULL,
       setup_tag TEXT NOT NULL,
-      order_id TEXT,
-      UNIQUE(symbol, executed_at_norm, quantity, price)
+      order_id TEXT
     );
 
     CREATE TABLE IF NOT EXISTS journal_entries (
@@ -135,6 +135,41 @@ export function getDb(): Database.Database {
   }
   if (!execCols.some((c) => c.name === 'order_id')) {
     db.exec('ALTER TABLE executions ADD COLUMN order_id TEXT');
+  }
+  const rawExecCols = db.prepare('PRAGMA table_info(raw_executions)').all() as Array<{ name: string }>;
+  if (!rawExecCols.some((c) => c.name === 'dedup_key')) {
+    // Rebuild raw_executions without the restrictive UNIQUE(symbol, executed_at_norm, quantity, price)
+    db.exec(`
+      ALTER TABLE raw_executions RENAME TO raw_executions_legacy;
+      CREATE TABLE raw_executions (
+        id TEXT PRIMARY KEY,
+        dedup_key TEXT UNIQUE,
+        symbol TEXT NOT NULL,
+        side TEXT NOT NULL,
+        direction TEXT,
+        quantity REAL NOT NULL,
+        price REAL NOT NULL,
+        commission REAL NOT NULL,
+        swap REAL NOT NULL DEFAULT 0,
+        realized_profit REAL,
+        executed_at TEXT NOT NULL,
+        executed_at_norm TEXT NOT NULL,
+        asset_class TEXT NOT NULL,
+        setup_tag TEXT NOT NULL,
+        order_id TEXT
+      );
+      INSERT INTO raw_executions (
+        id, dedup_key, symbol, side, direction, quantity, price, commission, swap, realized_profit,
+        executed_at, executed_at_norm, asset_class, setup_tag, order_id
+      )
+      SELECT
+        id,
+        symbol || '|' || executed_at_norm || '|' || printf('%.6f', quantity) || '|' || printf('%.6f', price) || '|' || COALESCE(order_id, id),
+        symbol, side, direction, quantity, price, commission, swap, realized_profit,
+        executed_at, executed_at_norm, asset_class, setup_tag, order_id
+      FROM raw_executions_legacy;
+      DROP TABLE raw_executions_legacy;
+    `);
   }
 
   const seededRow = db.prepare("SELECT value FROM app_meta WHERE key = 'seeded'").get() as { value: string } | undefined;
@@ -316,7 +351,7 @@ export function listTrades(): Trade[] {
     });
   }
 
-  return tradeRows.map((r) => {
+  const mapped = tradeRows.map((r) => {
     const id = String(r.id);
     return {
       id,
@@ -346,17 +381,23 @@ export function listTrades(): Trade[] {
       journal: journalMap.get(id) ?? null,
     };
   });
+
+  return mapped.sort(
+    (a, b) => new Date(b.closeTime).getTime() - new Date(a.closeTime).getTime()
+  );
 }
 
 function normalizeExecFingerprint(
   symbol: string,
   executedAt: string,
   quantity: number,
-  price: number
+  price: number,
+  orderId?: string | null
 ): string {
   const d = new Date(executedAt);
   const isoNorm = Number.isNaN(d.getTime()) ? executedAt.trim() : d.toISOString();
-  return `${symbol.trim().toUpperCase()}|${isoNorm}|${Number(quantity).toFixed(6)}|${Number(price).toFixed(6)}`;
+  const base = `${symbol.trim().toUpperCase()}|${isoNorm}|${Number(quantity).toFixed(6)}|${Number(price).toFixed(6)}`;
+  return orderId && orderId.trim() ? `${base}|${orderId.trim()}` : base;
 }
 
 export interface RawExecutionInput {
@@ -387,26 +428,54 @@ export function insertTradesBatch(
 } {
   const db = getDb();
 
-  // Build existing execution fingerprint set for (symbol, executedAt, quantity, price) deduplication
-  const existingExecKeys = new Set<string>();
+  // Build existing execution occurrence counts BEFORE inserting this batch so identical
+  // same-second same-price scalping fills within one import batch are preserved, while
+  // re-uploading an overlapping report still skips already-persisted executions cleanly.
+  const existingExecCounts = new Map<string, number>();
   const existingExecRows = db
-    .prepare('SELECT symbol, executed_at, quantity, price FROM executions')
-    .all() as Array<{ symbol: string; executed_at: string; quantity: number; price: number }>;
+    .prepare('SELECT symbol, executed_at, quantity, price, order_id FROM executions')
+    .all() as Array<{
+      symbol: string;
+      executed_at: string;
+      quantity: number;
+      price: number;
+      order_id: string | null;
+    }>;
   for (const row of existingExecRows) {
-    existingExecKeys.add(
-      normalizeExecFingerprint(row.symbol, row.executed_at, row.quantity, row.price)
+    const fp = normalizeExecFingerprint(
+      row.symbol,
+      row.executed_at,
+      row.quantity,
+      row.price,
+      row.order_id
     );
+    existingExecCounts.set(fp, (existingExecCounts.get(fp) ?? 0) + 1);
   }
 
-  const existingRawKeys = new Set<string>();
+  const existingRawCounts = new Map<string, number>();
   const existingRawRows = db
-    .prepare('SELECT symbol, executed_at_norm, quantity, price FROM raw_executions')
-    .all() as Array<{ symbol: string; executed_at_norm: string; quantity: number; price: number }>;
+    .prepare('SELECT symbol, executed_at_norm, quantity, price, order_id FROM raw_executions')
+    .all() as Array<{
+      symbol: string;
+      executed_at_norm: string;
+      quantity: number;
+      price: number;
+      order_id: string | null;
+    }>;
   for (const row of existingRawRows) {
-    existingRawKeys.add(
-      normalizeExecFingerprint(row.symbol, row.executed_at_norm, row.quantity, row.price)
+    const fp = normalizeExecFingerprint(
+      row.symbol,
+      row.executed_at_norm,
+      row.quantity,
+      row.price,
+      row.order_id
     );
+    existingRawCounts.set(fp, (existingRawCounts.get(fp) ?? 0) + 1);
   }
+
+  const existingTradeIds = new Set<string>(
+    (db.prepare('SELECT id FROM trades').all() as Array<{ id: string }>).map((r) => r.id)
+  );
 
   const insertTrade = db.prepare(`
     INSERT OR IGNORE INTO trades (
@@ -430,10 +499,10 @@ export function insertTradesBatch(
   `);
   const insertRawExec = db.prepare(`
     INSERT OR IGNORE INTO raw_executions (
-      id, symbol, side, direction, quantity, price, commission, swap, realized_profit,
+      id, dedup_key, symbol, side, direction, quantity, price, commission, swap, realized_profit,
       executed_at, executed_at_norm, asset_class, setup_tag, order_id
     ) VALUES (
-      @id, @symbol, @side, @direction, @quantity, @price, @commission, @swap, @realizedProfit,
+      @id, @dedupKey, @symbol, @side, @direction, @quantity, @price, @commission, @swap, @realizedProfit,
       @executedAt, @executedAtNorm, @assetClass, @setupTag, @orderId
     )
   `);
@@ -442,18 +511,33 @@ export function insertTradesBatch(
   let skippedDuplicates = 0;
   let rawExecutionsSaved = 0;
 
+  const batchExecSeen = new Map<string, number>();
+  const batchRawSeen = new Map<string, number>();
+
   const tx = db.transaction(() => {
     const newSetupTags = new Set<string>();
     if (appliedSetupTag?.trim()) newSetupTags.add(appliedSetupTag.trim());
 
-    for (const t of trades) {
-      // Deduplicate by (symbol, executedAt, quantity, price)
-      const execFingerprints = t.executions.map((ex) =>
-        normalizeExecFingerprint(ex.symbol, ex.executedAt, ex.quantity, ex.price)
-      );
+    for (let tIdx = 0; tIdx < trades.length; tIdx++) {
+      const t = trades[tIdx];
+      const execFingerprints = t.executions.map((ex) => {
+        const fp = normalizeExecFingerprint(
+          ex.symbol,
+          ex.executedAt,
+          ex.quantity,
+          ex.price,
+          ex.orderId
+        );
+        const seenIdx = (batchExecSeen.get(fp) ?? 0) + 1;
+        batchExecSeen.set(fp, seenIdx);
+        return { fp, seenIdx };
+      });
+
       const allAlreadyImported =
         execFingerprints.length > 0 &&
-        execFingerprints.every((fp) => existingExecKeys.has(fp));
+        execFingerprints.every(
+          ({ fp, seenIdx }) => seenIdx <= (existingExecCounts.get(fp) ?? 0)
+        );
 
       if (allAlreadyImported) {
         skippedDuplicates++;
@@ -464,8 +548,14 @@ export function insertTradesBatch(
         if (s.trim()) newSetupTags.add(s.trim());
       }
 
+      let safeTradeId = t.id;
+      if (existingTradeIds.has(safeTradeId)) {
+        safeTradeId = `${t.id}_${Date.now().toString(36)}_${tIdx}`;
+      }
+      existingTradeIds.add(safeTradeId);
+
       insertTrade.run({
-        id: t.id,
+        id: safeTradeId,
         symbol: t.symbol,
         assetClass: t.assetClass,
         side: t.side,
@@ -492,12 +582,12 @@ export function insertTradesBatch(
 
       for (let i = 0; i < t.executions.length; i++) {
         const ex = t.executions[i];
-        const fp = execFingerprints[i];
-        existingExecKeys.add(fp);
+        const safeExecId =
+          safeTradeId === t.id ? ex.id : `${safeTradeId}_ex_${i + 1}`;
 
         insertExecution.run({
-          id: ex.id,
-          tradeId: t.id,
+          id: safeExecId,
+          tradeId: safeTradeId,
           symbol: ex.symbol,
           side: ex.side,
           direction: ex.direction ?? null,
@@ -513,17 +603,26 @@ export function insertTradesBatch(
       importedCount++;
     }
 
-    // Persist raw executions (deduplicated by symbol, executedAt, quantity, price)
+    // Persist raw executions (multiset deduplicated by symbol, executedAt, quantity, price, orderId)
     for (let i = 0; i < rawExecutions.length; i++) {
       const rx = rawExecutions[i];
       const d = new Date(rx.executedAt);
       const isoNorm = Number.isNaN(d.getTime()) ? rx.executedAt.trim() : d.toISOString();
-      const fp = normalizeExecFingerprint(rx.symbol, rx.executedAt, rx.quantity, rx.price);
-      if (existingRawKeys.has(fp)) continue;
-      existingRawKeys.add(fp);
+      const fp = normalizeExecFingerprint(
+        rx.symbol,
+        rx.executedAt,
+        rx.quantity,
+        rx.price,
+        rx.orderId
+      );
+      const seenIdx = (batchRawSeen.get(fp) ?? 0) + 1;
+      batchRawSeen.set(fp, seenIdx);
+      if (seenIdx <= (existingRawCounts.get(fp) ?? 0)) continue;
 
+      const dedupKey = `${fp}#${seenIdx}`;
       const res = insertRawExec.run({
         id: `rex_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 7)}`,
+        dedupKey,
         symbol: rx.symbol.trim().toUpperCase(),
         side: rx.side,
         direction: rx.direction ?? null,
@@ -790,7 +889,7 @@ export function mergeTradesByIds(tradeIds: string[]): {
       : Math.max(120, Number((Math.abs(netPnl) * 0.55).toFixed(2)));
   const rMultiple = initialRisk > 0 ? Number((netPnl / initialRisk).toFixed(2)) : 0;
   const status: Trade['status'] =
-    Math.abs(netPnl) < 2 ? 'BREAKEVEN' : netPnl > 0 ? 'WIN' : 'LOSS';
+    Math.abs(netPnl) < 0.005 ? 'BREAKEVEN' : netPnl > 0 ? 'WIN' : 'LOSS';
 
   const setupTags = Array.from(
     new Set(chronological.flatMap((t) => t.setupTags).filter((s) => s.trim()))

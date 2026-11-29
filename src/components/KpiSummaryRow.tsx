@@ -210,7 +210,7 @@ export function KpiSummaryRow({ metrics }: KpiSummaryRowProps) {
         <div className="flex flex-col justify-between h-full py-1 pl-1">
           <div>
             <span className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A] block">
-              Zella Score
+              Delta Score
             </span>
             <div className="font-mono text-2xl font-bold text-[#1E1B18] tabular-nums mt-1">
               {metrics.zellaScore.toFixed(1)}

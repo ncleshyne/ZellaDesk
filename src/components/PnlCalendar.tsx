@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { buildMonthlyCalendar } from '../lib/analytics';
 import { cn, formatCurrency } from '../lib/utils';
@@ -8,15 +8,17 @@ import { SurfaceCard } from './ui/Primitives';
 interface PnlCalendarProps {
   trades: Trade[];
   onSelectDay: (dateKey: string) => void;
+  focusMonth?: { year: number; month: number } | null;
 }
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-export function PnlCalendar({ trades, onSelectDay }: PnlCalendarProps) {
+export function PnlCalendar({ trades, onSelectDay, focusMonth }: PnlCalendarProps) {
   // Anchor initial month to latest trade date (Nov 2026 in seed data)
   const initialDate = useMemo(() => {
     if (trades.length > 0) {
-      const latest = new Date(trades[0].closeTime);
+      const latestMs = Math.max(...trades.map((t) => new Date(t.closeTime).getTime()));
+      const latest = new Date(latestMs);
       return { year: latest.getFullYear(), month: latest.getMonth() };
     }
     const now = new Date();
@@ -24,6 +26,12 @@ export function PnlCalendar({ trades, onSelectDay }: PnlCalendarProps) {
   }, [trades.length === 0]);
 
   const [cursor, setCursor] = useState(initialDate);
+
+  useEffect(() => {
+    if (focusMonth) {
+      setCursor({ year: focusMonth.year, month: focusMonth.month });
+    }
+  }, [focusMonth]);
 
   const weeks = useMemo(
     () => buildMonthlyCalendar(trades, cursor.year, cursor.month),
@@ -38,11 +46,13 @@ export function PnlCalendar({ trades, onSelectDay }: PnlCalendarProps) {
   const monthlyTotals = useMemo(() => {
     let pnl = 0;
     let count = 0;
+    let activeDays = 0;
     for (const w of weeks) {
-      pnl += w.weeklyPnl;
+      pnl = Number((pnl + w.weeklyPnl).toFixed(2));
       count += w.weeklyTrades;
+      activeDays += w.tradingDays;
     }
-    return { pnl, count };
+    return { pnl, count, activeDays };
   }, [weeks]);
 
   const shiftMonth = (delta: number) => {
@@ -55,7 +65,7 @@ export function PnlCalendar({ trades, onSelectDay }: PnlCalendarProps) {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
         <div className="flex items-center gap-3">
-          <h3 className="font-display text-base font-semibold uppercase tracking-[0.06em] text-[#1E1B18]">
+          <h3 className="font-heading text-lg tracking-[0.01em] text-[#1E1B18]">
             Monthly P&amp;L Calendar
           </h3>
           <span className="text-xs text-[#8B827E]">·</span>
@@ -68,7 +78,7 @@ export function PnlCalendar({ trades, onSelectDay }: PnlCalendarProps) {
             {formatCurrency(monthlyTotals.pnl, { signed: true })}
           </span>
           <span className="text-xs font-mono text-[#544D4A] tabular-nums">
-            ({monthlyTotals.count} trades)
+            ({monthlyTotals.count} trades · {monthlyTotals.activeDays} active {monthlyTotals.activeDays === 1 ? 'day' : 'days'})
           </span>
         </div>
 
@@ -151,7 +161,10 @@ export function PnlCalendar({ trades, onSelectDay }: PnlCalendarProps) {
                                   : 'text-[#544D4A]'
                             )}
                           >
-                            {formatCurrency(day.netPnl, { compact: true, signed: true })}
+                            {formatCurrency(day.netPnl, {
+                              compact: Math.abs(day.netPnl) >= 100000,
+                              signed: true,
+                            })}
                           </div>
                           <div className="font-mono text-[10px] text-[#544D4A] tabular-nums mt-0.5">
                             {day.wins}W · {day.losses}L
@@ -186,11 +199,14 @@ export function PnlCalendar({ trades, onSelectDay }: PnlCalendarProps) {
                     <div>
                       <div
                         className={cn(
-                          'font-mono text-xs font-bold tabular-nums',
+                          'font-mono text-xs font-bold tabular-nums truncate',
                           week.weeklyPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
                         )}
                       >
-                        {formatCurrency(week.weeklyPnl, { compact: true, signed: true })}
+                        {formatCurrency(week.weeklyPnl, {
+                          compact: Math.abs(week.weeklyPnl) >= 100000,
+                          signed: true,
+                        })}
                       </div>
                       <div className="font-mono text-[10px] text-[#544D4A] tabular-nums mt-0.5">
                         {week.weeklyTrades} trades

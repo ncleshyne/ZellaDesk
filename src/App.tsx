@@ -299,7 +299,7 @@ export default function App() {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h1 className="font-display text-sm font-semibold uppercase tracking-[0.12em] text-[#1E1B18] truncate">
+            <h1 className="font-heading text-xl tracking-[0.01em] text-[#1E1B18] truncate">
               {headerTitle}
             </h1>
           </div>

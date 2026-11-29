@@ -258,7 +258,7 @@ export function buildMonthlyCalendar(trades: Trade[], year: number, monthIndex: 
   }
 
   const firstOfMonth = new Date(year, monthIndex, 1);
-  const startDayOfWeek = firstOfMonth.getDay(); // 0 = Sun
+  const startDayOfWeek = (firstOfMonth.getDay() + 6) % 7; // 0 = Mon, 6 = Sun
   const gridStart = new Date(year, monthIndex, 1 - startDayOfWeek);
 
   const lastOfMonth = new Date(year, monthIndex + 1, 0);
@@ -448,3 +448,166 @@ export function computeReportsData(trades: Trade[]) {
 
   return { timeOfDay, dayOfWeek, holdDuration, rDistribution };
 }
+
+export interface YearlyMonthRow {
+  monthIndex: number;
+  shortLabel: string;
+  fullLabel: string;
+  trades: number;
+  wins: number;
+  losses: number;
+  activeDays: number;
+  winRate: number;
+  avgGain: number | null;
+  avgLoss: number | null;
+  biggestGain: number | null;
+  biggestLoss: number | null;
+  netPnl: number;
+}
+
+export interface YearlyOverviewData {
+  year: number;
+  availableYears: number[];
+  yearlyNetPnl: number;
+  totalTrades: number;
+  wins: number;
+  losses: number;
+  activeMonths: number;
+  winRate: number;
+  bestMonth: {
+    monthIndex: number;
+    shortLabel: string;
+    fullLabel: string;
+    netPnl: number;
+  } | null;
+  months: YearlyMonthRow[];
+}
+
+const MONTH_SHORT = [
+  'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
+  'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
+];
+
+const MONTH_FULL = [
+  'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
+  'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER',
+];
+
+export function computeYearlyOverview(trades: Trade[], targetYear?: number): YearlyOverviewData {
+  const yearsSet = new Set<number>();
+  for (const t of trades) {
+    const key = toDateKey(t.closeTime);
+    const yr = Number(key.slice(0, 4));
+    if (!Number.isNaN(yr)) yearsSet.add(yr);
+  }
+
+  const fallbackYear = new Date().getFullYear();
+  if (yearsSet.size === 0) yearsSet.add(fallbackYear);
+
+  const availableYears = Array.from(yearsSet).sort((a, b) => b - a);
+  const year = targetYear && yearsSet.has(targetYear)
+    ? targetYear
+    : targetYear ?? availableYears[0];
+
+  if (!availableYears.includes(year)) {
+    availableYears.push(year);
+    availableYears.sort((a, b) => b - a);
+  }
+
+  const monthBuckets: Array<{
+    trades: number;
+    wins: number;
+    losses: number;
+    gainSum: number;
+    lossSum: number;
+    biggestGain: number | null;
+    biggestLoss: number | null;
+    netPnl: number;
+    days: Set<string>;
+  }> = Array.from({ length: 12 }, () => ({
+    trades: 0,
+    wins: 0,
+    losses: 0,
+    gainSum: 0,
+    lossSum: 0,
+    biggestGain: null,
+    biggestLoss: null,
+    netPnl: 0,
+    days: new Set<string>(),
+  }));
+
+  let yearlyNetPnl = 0;
+  let totalTrades = 0;
+  let totalWins = 0;
+  let totalLosses = 0;
+
+  for (const t of trades) {
+    const key = toDateKey(t.closeTime);
+    const yr = Number(key.slice(0, 4));
+    const mo = Number(key.slice(5, 7)) - 1;
+    if (yr !== year || mo < 0 || mo > 11) continue;
+
+    const b = monthBuckets[mo];
+    b.trades += 1;
+    b.netPnl += t.netPnl;
+    b.days.add(key);
+
+    yearlyNetPnl += t.netPnl;
+    totalTrades += 1;
+
+    if (t.status === 'WIN') {
+      b.wins += 1;
+      b.gainSum += t.netPnl;
+      b.biggestGain = b.biggestGain === null ? t.netPnl : Math.max(b.biggestGain, t.netPnl);
+      totalWins += 1;
+    } else if (t.status === 'LOSS') {
+      b.losses += 1;
+      b.lossSum += t.netPnl;
+      b.biggestLoss = b.biggestLoss === null ? t.netPnl : Math.min(b.biggestLoss, t.netPnl);
+      totalLosses += 1;
+    }
+  }
+
+  const months: YearlyMonthRow[] = monthBuckets.map((b, idx) => ({
+    monthIndex: idx,
+    shortLabel: MONTH_SHORT[idx],
+    fullLabel: MONTH_FULL[idx],
+    trades: b.trades,
+    wins: b.wins,
+    losses: b.losses,
+    activeDays: b.days.size,
+    winRate: b.trades > 0 ? (b.wins / b.trades) * 100 : 0,
+    avgGain: b.wins > 0 ? Number((b.gainSum / b.wins).toFixed(2)) : null,
+    avgLoss: b.losses > 0 ? Number((b.lossSum / b.losses).toFixed(2)) : null,
+    biggestGain: b.biggestGain !== null ? Number(b.biggestGain.toFixed(2)) : null,
+    biggestLoss: b.biggestLoss !== null ? Number(b.biggestLoss.toFixed(2)) : null,
+    netPnl: Number(b.netPnl.toFixed(2)),
+  }));
+
+  const activeMonthRows = months.filter((m) => m.trades > 0);
+  let bestMonth: YearlyOverviewData['bestMonth'] = null;
+  for (const m of activeMonthRows) {
+    if (!bestMonth || m.netPnl > bestMonth.netPnl) {
+      bestMonth = {
+        monthIndex: m.monthIndex,
+        shortLabel: m.shortLabel,
+        fullLabel: m.fullLabel,
+        netPnl: m.netPnl,
+      };
+    }
+  }
+
+  return {
+    year,
+    availableYears,
+    yearlyNetPnl: Number(yearlyNetPnl.toFixed(2)),
+    totalTrades,
+    wins: totalWins,
+    losses: totalLosses,
+    activeMonths: activeMonthRows.length,
+    winRate: totalTrades > 0 ? (totalWins / totalTrades) * 100 : 0,
+    bestMonth,
+    months,
+  };
+}
+

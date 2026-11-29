@@ -90,7 +90,7 @@ export function DailyJournalPage({
       {/* Left Date List */}
       <SurfaceCard className="lg:col-span-4 overflow-hidden">
         <div className="px-4 py-3.5 border-b border-[#1E1B18]/12">
-          <h3 className="font-display text-sm font-semibold uppercase tracking-[0.06em] text-[#1E1B18]">
+          <h3 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
             Trading Sessions
           </h3>
           <p className="text-xs text-[#544D4A] mt-0.5">Select a date to review &amp; journal</p>
@@ -139,7 +139,7 @@ export function DailyJournalPage({
         <SurfaceCard className="p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#1E1B18]/12">
             <div>
-              <h3 className="font-display text-base font-semibold uppercase tracking-[0.04em] text-[#1E1B18]">
+              <h3 className="font-heading text-lg tracking-[0.01em] text-[#1E1B18]">
                 {new Date(`${selectedDate}T12:00:00`).toLocaleDateString('en-US', {
                   weekday: 'long',
                   month: 'long',
@@ -217,7 +217,7 @@ export function DailyJournalPage({
         {/* Session Executions */}
         <SurfaceCard className="overflow-hidden">
           <div className="px-5 py-3.5 border-b border-[#1E1B18]/12">
-            <h4 className="font-display text-sm font-semibold uppercase tracking-[0.06em] text-[#1E1B18]">
+            <h4 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
               Trades Executed ({dayTrades.length})
             </h4>
           </div>

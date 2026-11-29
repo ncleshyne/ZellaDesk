@@ -3,7 +3,6 @@ import {
   BarChart3,
   BookOpen,
   CalendarDays,
-  Layers,
   LayoutDashboard,
   ListOrdered,
   Upload,
@@ -57,10 +56,22 @@ export function Sidebar({
           className="flex items-center gap-2.5 text-left cursor-pointer focus-visible:outline-none"
         >
           <div className="w-8 h-8 rounded-full bg-[#C2D9C9] border border-[#1E1B18] flex items-center justify-center shrink-0">
-            <Layers className="w-4 h-4 text-[#1E1B18]" />
+            <svg
+              viewBox="0 0 24 24"
+              className="w-4.5 h-4.5 text-[#1E1B18]"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <polygon points="12 4 20 19 4 19" />
+              <circle cx="12" cy="14" r="2.7" />
+            </svg>
           </div>
-          <span className="font-script text-[22px] leading-none text-[#1E1B18] whitespace-nowrap pt-0.5">
-            ZellaDesk
+          <span className="font-brand text-[22px] tracking-[0.01em] leading-none text-[#1E1B18] whitespace-nowrap">
+            Delta Zero
           </span>
         </button>
 

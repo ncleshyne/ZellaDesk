@@ -51,7 +51,7 @@ export type GroupingMode = 'CYCLE' | 'FIFO';
  */
 export function autoParseTradeFile(
   rawContent: string,
-  groupingMode: GroupingMode = 'CYCLE'
+  groupingMode: GroupingMode = 'FIFO'
 ): {
   format: DetectedFormat;
   executions: NormalizedExecution[];
@@ -61,19 +61,45 @@ export function autoParseTradeFile(
   const lines = cleaned.split(/\r?\n/).map((l) => l.trim());
   const delimiter = detectDelimiter(lines);
 
-  const isMt5 = lines.some((l) => {
-    const norm = l.toLowerCase();
+  const hasPositionsHeader = lines.some((l) => {
+    const cells = splitCsvLine(l, delimiter).map((c) => c.trim().toLowerCase());
     return (
-      norm.startsWith('trade history report') ||
-      (norm.includes('time') &&
-        norm.includes('deal') &&
-        norm.includes('symbol') &&
-        norm.includes('direction'))
+      cells.includes('position') &&
+      cells.includes('symbol') &&
+      cells.includes('type') &&
+      cells.includes('volume') &&
+      cells.includes('profit')
     );
   });
 
+  const hasDealsHeader = lines.some((l) => {
+    const cells = splitCsvLine(l, delimiter).map((c) => c.trim().toLowerCase());
+    return (
+      cells.includes('time') &&
+      cells.includes('symbol') &&
+      cells.includes('type') &&
+      cells.includes('direction')
+    );
+  });
+
+  const isMt5 =
+    hasPositionsHeader ||
+    hasDealsHeader ||
+    lines.some((l) => l.toLowerCase().startsWith('trade history report'));
+
+  if (isMt5 && groupingMode === 'FIFO' && hasPositionsHeader) {
+    const { executions, trades } = parseMt5Positions(lines, delimiter);
+    return {
+      format: 'MT5_REPORT',
+      executions,
+      trades,
+    };
+  }
+
   const executions = isMt5
-    ? parseMt5Report(lines, delimiter)
+    ? hasDealsHeader
+      ? parseMt5Report(lines, delimiter)
+      : parseMt5Positions(lines, delimiter).executions
     : parseGenericCsv(lines, delimiter);
 
   const trades =
@@ -96,6 +122,156 @@ function detectDelimiter(lines: string[]): string {
     if (line.includes(',')) return ',';
   }
   return ',';
+}
+
+/**
+ * Parses the exact MT5 "Positions" section (closed positions with exact Position ticket,
+ * Open/Close Time, Entry/Exit Price, Commission, Swap, and realized Profit).
+ */
+function parseMt5Positions(
+  lines: string[],
+  delimiter: string
+): { executions: NormalizedExecution[]; trades: RoundTripTrade[] } {
+  const posHeaderIdx = lines.findIndex((l) => {
+    const cells = splitCsvLine(l, delimiter).map((c) => c.trim().toLowerCase());
+    return (
+      cells.includes('position') &&
+      cells.includes('symbol') &&
+      cells.includes('type') &&
+      cells.includes('volume') &&
+      cells.includes('profit')
+    );
+  });
+
+  if (posHeaderIdx === -1) {
+    throw new Error('Could not locate the "Positions" header row in the MT5 report.');
+  }
+
+  const headers = splitCsvLine(lines[posHeaderIdx], delimiter).map((h) => h.trim().toLowerCase());
+  const openTimeIdx = headers.indexOf('time');
+  const posIdIdx = headers.indexOf('position');
+  const symbolIdx = headers.indexOf('symbol');
+  const typeIdx = headers.indexOf('type');
+  const volIdx = headers.indexOf('volume');
+  const openPriceIdx = headers.indexOf('price');
+  const closeTimeIdx = headers.findIndex((h, idx) => idx > openTimeIdx && h === 'time');
+  const closePriceIdx = headers.findIndex((h, idx) => idx > openPriceIdx && h === 'price');
+  const commIdx = headers.indexOf('commission');
+  const swapIdx = headers.indexOf('swap');
+  const profitIdx = headers.indexOf('profit');
+  const commentIdx = headers.indexOf('comment');
+
+  const executions: NormalizedExecution[] = [];
+  const trades: RoundTripTrade[] = [];
+
+  for (let i = posHeaderIdx + 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line) continue;
+
+    const firstCell = (splitCsvLine(line, delimiter)[0] || '').trim();
+    if (
+      firstCell === 'Orders' ||
+      firstCell === 'Deals' ||
+      firstCell === 'Open Positions' ||
+      firstCell === 'Working Orders' ||
+      firstCell === 'Results' ||
+      firstCell.startsWith('Balance:') ||
+      firstCell.startsWith('Summary')
+    ) {
+      break;
+    }
+
+    const cells = splitCsvLine(line, delimiter);
+    const type = (cells[typeIdx] || '').trim().toLowerCase();
+    if (type !== 'buy' && type !== 'sell') continue;
+
+    const rawOpenTime = (cells[openTimeIdx] || '').trim();
+    const rawCloseTime = closeTimeIdx >= 0 ? (cells[closeTimeIdx] || '').trim() : '';
+    if (!rawOpenTime || !rawCloseTime) continue;
+
+    const posId = (cells[posIdIdx] || '').trim();
+    const symbol = (cells[symbolIdx] || '').trim();
+    const quantity = cleanNumber(cells[volIdx]);
+    const entryPrice = cleanNumber(cells[openPriceIdx]);
+    const exitPrice = closePriceIdx >= 0 ? cleanNumber(cells[closePriceIdx]) : entryPrice;
+    if (!symbol || quantity <= 0) continue;
+
+    const commission = commIdx >= 0 ? Math.abs(cleanNumber(cells[commIdx])) : 0;
+    const swap = swapIdx >= 0 ? cleanNumber(cells[swapIdx]) : 0;
+    const profit = profitIdx >= 0 ? cleanNumber(cells[profitIdx]) : 0;
+    const setupTag = commentIdx >= 0 ? (cells[commentIdx] || '').trim() : '';
+
+    const entryTime = mt5TimeToIso(rawOpenTime);
+    const exitTime = mt5TimeToIso(rawCloseTime);
+    const assetClass = inferAssetClass(symbol);
+    const side: 'LONG' | 'SHORT' = type === 'buy' ? 'LONG' : 'SHORT';
+    const entryExecSide: 'BUY' | 'SELL' = type === 'buy' ? 'BUY' : 'SELL';
+    const exitExecSide: 'BUY' | 'SELL' = type === 'buy' ? 'SELL' : 'BUY';
+
+    const inComm = Number((commission / 2).toFixed(4));
+    const outComm = Number((commission - inComm).toFixed(4));
+
+    const inExec: NormalizedExecution = {
+      symbol,
+      side: entryExecSide,
+      direction: 'IN',
+      quantity,
+      price: entryPrice,
+      commission: inComm,
+      swap: 0,
+      executedAt: entryTime,
+      assetClass,
+      setupTag,
+      orderId: posId ? `${posId}:in` : undefined,
+    };
+
+    const outExec: NormalizedExecution = {
+      symbol,
+      side: exitExecSide,
+      direction: 'OUT',
+      quantity,
+      price: exitPrice,
+      commission: outComm,
+      swap,
+      realizedProfit: profit,
+      executedAt: exitTime,
+      assetClass,
+      setupTag,
+      orderId: posId ? `${posId}:out` : undefined,
+    };
+
+    executions.push(inExec, outExec);
+
+    const netPnl = profit + swap - commission;
+    const notional = entryPrice * quantity;
+    const returnPct = notional > 0 ? (netPnl / notional) * 100 : 0;
+    const holdDurationSeconds = Math.max(
+      0,
+      Math.round((new Date(exitTime).getTime() - new Date(entryTime).getTime()) / 1000)
+    );
+
+    trades.push({
+      symbol,
+      side,
+      assetClass,
+      entryTime,
+      exitTime,
+      holdDurationSeconds,
+      quantity: Number(quantity.toFixed(4)),
+      entryPrice: Number(entryPrice.toFixed(5)),
+      exitPrice: Number(exitPrice.toFixed(5)),
+      commission: Number(commission.toFixed(2)),
+      swap: Number(swap.toFixed(2)),
+      netPnl: Number(netPnl.toFixed(2)),
+      returnPct: Number(returnPct.toFixed(4)),
+      setupTag,
+      entryLegsCount: 1,
+      exitLegsCount: 1,
+      executions: [inExec, outExec],
+    });
+  }
+
+  return { executions, trades };
 }
 
 /**
@@ -131,7 +307,8 @@ function parseMt5Report(lines: string[], delimiter: string): NormalizedExecution
       line.startsWith('Open Positions') ||
       line.startsWith('Working Orders') ||
       line.startsWith('Balance:') ||
-      line.startsWith('Summary')
+      line.startsWith('Summary') ||
+      line.startsWith('Results')
     ) {
       break;
     }
@@ -158,7 +335,8 @@ function parseMt5Report(lines: string[], delimiter: string): NormalizedExecution
     const profit = cleanNumber(cells[col('Profit')]);
     const rawTime = (cells[col('Time')] || '').trim();
     const comment = (cells[col('Comment')] || '').trim();
-    const orderId = (cells[col('Order')] || '').trim();
+    const dealId = col('Deal') >= 0 ? (cells[col('Deal')] || '').trim() : '';
+    const orderId = (cells[col('Order')] || '').trim() || dealId;
 
     executions.push({
       symbol,
@@ -420,6 +598,15 @@ function matchExecutionsToCycleTrades(executions: NormalizedExecution[]): RoundT
       }
     }
 
+    for (const book of Object.values(directionalCycles)) {
+      for (const cycle of [book.LONG, book.SHORT]) {
+        if (cycle && cycle.outQty > 1e-8) {
+          const partial = finalizePartialCycle(cycle);
+          if (partial) completedTrades.push(partial);
+        }
+      }
+    }
+
     return completedTrades.sort(
       (a, b) => new Date(a.exitTime).getTime() - new Date(b.exitTime).getTime()
     );
@@ -486,51 +673,118 @@ function matchExecutionsToCycleTrades(executions: NormalizedExecution[]): RoundT
     }
   }
 
+  for (const cycle of Object.values(netCycles)) {
+    if (cycle && cycle.outQty > 1e-8) {
+      const partial = finalizePartialCycle(cycle);
+      if (partial) completedTrades.push(partial);
+    }
+  }
+
   return completedTrades.sort(
     (a, b) => new Date(a.exitTime).getTime() - new Date(b.exitTime).getTime()
   );
 }
 
+function finalizePartialCycle(cycle: ActiveCycle): RoundTripTrade | null {
+  if (cycle.outQty <= 1e-8) return null;
+  const inExecs = cycle.executions.filter((e) => e.direction === 'IN');
+  const outExecs = cycle.executions.filter((e) => e.direction === 'OUT');
+  if (inExecs.length === 0 || outExecs.length === 0) return null;
+
+  let remainingOut = cycle.outQty;
+  let matchedInNotional = 0;
+  let matchedInQty = 0;
+  let matchedInComm = 0;
+  const matchedInLegs: NormalizedExecution[] = [];
+
+  for (const inEx of inExecs) {
+    if (remainingOut <= 1e-8) break;
+    const take = Math.min(inEx.quantity, remainingOut);
+    const ratio = inEx.quantity > 0 ? take / inEx.quantity : 1;
+    matchedInNotional += inEx.price * take;
+    matchedInQty += take;
+    matchedInComm += inEx.commission * ratio;
+    matchedInLegs.push({ ...inEx, quantity: take, commission: inEx.commission * ratio });
+    remainingOut -= take;
+  }
+
+  if (matchedInQty <= 1e-8) return null;
+
+  const entryPrice = matchedInNotional / matchedInQty;
+  const exitPrice = cycle.outNotional / cycle.outQty;
+  const outComm = outExecs.reduce((s, e) => s + e.commission, 0);
+  const outSwap = outExecs.reduce((s, e) => s + e.swap, 0);
+  const totalCommission = matchedInComm + outComm;
+
+  const grossPnl = cycle.hasRealizedProfit
+    ? cycle.realizedProfit
+    : cycle.side === 'LONG'
+      ? (exitPrice - entryPrice) * cycle.outQty
+      : (entryPrice - exitPrice) * cycle.outQty;
+
+  const netPnl = grossPnl + outSwap - totalCommission;
+  const notional = entryPrice * cycle.outQty;
+  const returnPct = notional > 0 ? (netPnl / notional) * 100 : 0;
+
+  const entryTime = matchedInLegs[0].executedAt;
+  const exitTime = outExecs[outExecs.length - 1].executedAt;
+  const durationSec = Math.max(
+    0,
+    Math.round((new Date(exitTime).getTime() - new Date(entryTime).getTime()) / 1000)
+  );
+
+  return {
+    symbol: cycle.symbol,
+    side: cycle.side,
+    assetClass: cycle.assetClass,
+    entryTime,
+    exitTime,
+    holdDurationSeconds: durationSec,
+    quantity: Number(cycle.outQty.toFixed(4)),
+    entryPrice: Number(entryPrice.toFixed(5)),
+    exitPrice: Number(exitPrice.toFixed(5)),
+    commission: Number(totalCommission.toFixed(2)),
+    swap: Number(outSwap.toFixed(2)),
+    netPnl: Number(netPnl.toFixed(2)),
+    returnPct: Number(returnPct.toFixed(4)),
+    setupTag: cycle.setupTag,
+    entryLegsCount: matchedInLegs.length,
+    exitLegsCount: outExecs.length,
+    executions: [...matchedInLegs, ...outExecs].sort(
+      (a, b) => new Date(a.executedAt).getTime() - new Date(b.executedAt).getTime()
+    ),
+  };
+}
+
 /**
  * Standard FIFO Execution Matcher: Pairs each closing fill into a separate round-trip trade.
+ * Respects explicit MT5 IN/OUT directions with independent LONG/SHORT queues for Hedging accounts.
  */
 function matchExecutionsToFifoTrades(executions: NormalizedExecution[]): RoundTripTrade[] {
   const sorted = [...executions].sort(
     (a, b) => new Date(a.executedAt).getTime() - new Date(b.executedAt).getTime()
   );
 
-  // Queue open legs per symbol
-  const openQueues: Record<
-    string,
-    Array<NormalizedExecution & { remainingQty: number }>
-  > = {};
+  const hasExplicitDirections = sorted.some((e) => e.direction !== undefined);
   const completedTrades: RoundTripTrade[] = [];
 
-  for (const exec of sorted) {
-    if (!openQueues[exec.symbol]) openQueues[exec.symbol] = [];
-    const queue = openQueues[exec.symbol];
-
-    // Determine if this execution closes an existing opposite-side position
-    const isClosing =
-      queue.length > 0 && queue[0].side !== exec.side;
-
-    if (!isClosing) {
-      queue.push({ ...exec, remainingQty: exec.quantity });
-      continue;
-    }
-
-    let qtyToClose = exec.quantity;
+  const closeFromQueue = (
+    queue: Array<NormalizedExecution & { remainingQty: number }>,
+    exec: NormalizedExecution,
+    qtyLimit?: number
+  ) => {
+    let qtyToClose = qtyLimit !== undefined ? Math.min(qtyLimit, exec.quantity) : exec.quantity;
     const matchedLegs: NormalizedExecution[] = [];
     let weightedEntrySum = 0;
     let totalMatchedQty = 0;
     let entryCommission = 0;
-    const firstEntryTime = queue[0].executedAt;
-    let setupTag = exec.setupTag || queue[0].setupTag || '';
+    const firstEntryTime = queue[0]?.executedAt ?? exec.executedAt;
+    let setupTag = exec.setupTag || queue[0]?.setupTag || '';
 
     while (qtyToClose > 1e-8 && queue.length > 0) {
       const openLeg = queue[0];
       const fillQty = Math.min(openLeg.remainingQty, qtyToClose);
-      const ratio = fillQty / openLeg.quantity;
+      const ratio = openLeg.quantity > 0 ? fillQty / openLeg.quantity : 1;
 
       weightedEntrySum += openLeg.price * fillQty;
       totalMatchedQty += fillQty;
@@ -547,36 +801,31 @@ function matchExecutionsToFifoTrades(executions: NormalizedExecution[]): RoundTr
       }
     }
 
-    // If leftover quantity flipped the position to the opposite side, push remainder as new open
-    if (qtyToClose > 1e-8) {
-      queue.push({ ...exec, remainingQty: qtyToClose });
-    }
-
-    if (totalMatchedQty > 0) {
+    if (totalMatchedQty > 1e-8) {
       const side: 'LONG' | 'SHORT' =
         matchedLegs[0].side === 'BUY' ? 'LONG' : 'SHORT';
       const entryPrice = weightedEntrySum / totalMatchedQty;
       const exitPrice = exec.price;
-      const totalCommission = entryCommission + exec.commission;
+      const closeRatio = exec.quantity > 0 ? totalMatchedQty / exec.quantity : 1;
+      const exitComm = exec.commission * closeRatio;
+      const exitSwap = exec.swap * closeRatio;
+      const totalCommission = entryCommission + exitComm;
 
-      // Use broker-reported realizedProfit when available (e.g., MT5 Forex/Gold contract multipliers)
       const grossPnl =
         exec.realizedProfit !== undefined
-          ? exec.realizedProfit
+          ? exec.realizedProfit * closeRatio
           : side === 'LONG'
             ? (exitPrice - entryPrice) * totalMatchedQty
             : (entryPrice - exitPrice) * totalMatchedQty;
 
-      const netPnl = grossPnl + exec.swap - totalCommission;
+      const netPnl = grossPnl + exitSwap - totalCommission;
       const notional = entryPrice * totalMatchedQty;
       const returnPct = notional > 0 ? (netPnl / notional) * 100 : 0;
 
       const durationSec = Math.max(
         0,
         Math.round(
-          (new Date(exec.executedAt).getTime() -
-            new Date(firstEntryTime).getTime()) /
-            1000
+          (new Date(exec.executedAt).getTime() - new Date(firstEntryTime).getTime()) / 1000
         )
       );
 
@@ -591,13 +840,105 @@ function matchExecutionsToFifoTrades(executions: NormalizedExecution[]): RoundTr
         entryPrice: Number(entryPrice.toFixed(5)),
         exitPrice: Number(exitPrice.toFixed(5)),
         commission: Number(totalCommission.toFixed(2)),
-        swap: Number(exec.swap.toFixed(2)),
+        swap: Number(exitSwap.toFixed(2)),
         netPnl: Number(netPnl.toFixed(2)),
         returnPct: Number(returnPct.toFixed(4)),
         setupTag,
         entryLegsCount: matchedLegs.length,
         exitLegsCount: 1,
-        executions: [...matchedLegs, exec],
+        executions: [
+          ...matchedLegs,
+          { ...exec, quantity: totalMatchedQty, commission: exitComm, swap: exitSwap },
+        ],
+      });
+    }
+
+    return qtyToClose;
+  };
+
+  if (hasExplicitDirections) {
+    const directionalQueues: Record<
+      string,
+      {
+        LONG: Array<NormalizedExecution & { remainingQty: number }>;
+        SHORT: Array<NormalizedExecution & { remainingQty: number }>;
+      }
+    > = {};
+
+    for (const exec of sorted) {
+      if (!directionalQueues[exec.symbol]) {
+        directionalQueues[exec.symbol] = { LONG: [], SHORT: [] };
+      }
+      const book = directionalQueues[exec.symbol];
+
+      if (exec.direction === 'IN') {
+        const targetSide: 'LONG' | 'SHORT' = exec.side === 'BUY' ? 'LONG' : 'SHORT';
+        book[targetSide].push({ ...exec, remainingQty: exec.quantity });
+      } else if (exec.direction === 'OUT') {
+        const targetSide: 'LONG' | 'SHORT' = exec.side === 'SELL' ? 'LONG' : 'SHORT';
+        const queue = book[targetSide];
+        if (queue.length > 0) {
+          closeFromQueue(queue, exec);
+        }
+      } else {
+        // IN_OUT reversal
+        const closingSide: 'LONG' | 'SHORT' = exec.side === 'SELL' ? 'LONG' : 'SHORT';
+        const openingSide: 'LONG' | 'SHORT' = exec.side === 'BUY' ? 'LONG' : 'SHORT';
+        const queue = book[closingSide];
+        const openAvailable = queue.reduce((s, q) => s + q.remainingQty, 0);
+
+        if (openAvailable > 1e-8) {
+          const remainQty = closeFromQueue(queue, exec, openAvailable);
+          if (remainQty > 1e-8) {
+            const remainRatio = exec.quantity > 0 ? remainQty / exec.quantity : 0;
+            book[openingSide].push({
+              ...exec,
+              direction: 'IN',
+              quantity: remainQty,
+              remainingQty: remainQty,
+              commission: exec.commission * remainRatio,
+              swap: 0,
+              realizedProfit: undefined,
+            });
+          }
+        } else {
+          book[openingSide].push({ ...exec, direction: 'IN', remainingQty: exec.quantity });
+        }
+      }
+    }
+
+    return completedTrades.sort(
+      (a, b) => new Date(a.exitTime).getTime() - new Date(b.exitTime).getTime()
+    );
+  }
+
+  // Generic CSV (netting mode, no explicit IN/OUT column)
+  const openQueues: Record<
+    string,
+    Array<NormalizedExecution & { remainingQty: number }>
+  > = {};
+
+  for (const exec of sorted) {
+    if (!openQueues[exec.symbol]) openQueues[exec.symbol] = [];
+    const queue = openQueues[exec.symbol];
+
+    const isClosing = queue.length > 0 && queue[0].side !== exec.side;
+
+    if (!isClosing) {
+      queue.push({ ...exec, remainingQty: exec.quantity });
+      continue;
+    }
+
+    const remainQty = closeFromQueue(queue, exec);
+    if (remainQty > 1e-8) {
+      const remainRatio = exec.quantity > 0 ? remainQty / exec.quantity : 0;
+      queue.push({
+        ...exec,
+        quantity: remainQty,
+        remainingQty: remainQty,
+        commission: exec.commission * remainRatio,
+        swap: 0,
+        realizedProfit: undefined,
       });
     }
   }
@@ -674,7 +1015,8 @@ export function convertRoundTripTradesToTrades(
     format === 'MT5_REPORT' ? 'MetaTrader 5' : 'Standard CSV';
 
   return roundTripTrades.map((rt, idx) => {
-    const fingerprint = `${rt.symbol}|${new Date(rt.entryTime).toISOString()}|${new Date(rt.exitTime).toISOString()}|${rt.quantity}|${rt.entryPrice}|${rt.exitPrice}`;
+    const orderPart = rt.executions.map((e) => e.orderId).filter(Boolean).join(',');
+    const fingerprint = `${rt.symbol}|${new Date(rt.entryTime).toISOString()}|${new Date(rt.exitTime).toISOString()}|${rt.quantity}|${rt.entryPrice}|${rt.exitPrice}|${orderPart}`;
     const tradeId = `trd_imp_${stableHash(fingerprint)}_${idx}`;
 
     const resolvedTag = (rt.setupTag || defaultSetupTag || '').trim();
@@ -684,7 +1026,7 @@ export function convertRoundTripTradesToTrades(
       : undefined;
 
     const status: TradeStatus =
-      Math.abs(rt.netPnl) < 2 ? 'BREAKEVEN' : rt.netPnl > 0 ? 'WIN' : 'LOSS';
+      Math.abs(rt.netPnl) < 0.005 ? 'BREAKEVEN' : rt.netPnl > 0 ? 'WIN' : 'LOSS';
 
     const grossPnl = Number(
       (rt.netPnl + rt.commission - rt.swap).toFixed(2)
