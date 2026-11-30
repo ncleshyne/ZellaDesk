@@ -503,7 +503,7 @@ export default function App() {
         onGuestSignIn={() => void handleGuestSignIn()}
       />
 
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col bg-[#D2EBEF]">
         {/* Top Bar */}
         <header className="h-[72px] px-6 border-b border-[#241E2B]/12 bg-[#FFFDF9] backdrop-blur-xs sticky top-0 z-30 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
