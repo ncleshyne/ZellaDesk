@@ -88,7 +88,7 @@ export function ReportsPage({
       />
 
       {/* Tabs */}
-      <div className="flex flex-wrap items-center gap-1.5 bg-[#FFFDF9] border border-[#1E1B18]/15 rounded-2xl p-1.5 w-fit shadow-[0_1px_4px_rgba(30,27,24,0.03)]">
+      <div className="flex flex-wrap items-center gap-1.5 bg-[#FCF9FD] border border-[#241E2B]/15 rounded-2xl p-1.5 w-fit shadow-[0_1px_4px_rgba(30,27,24,0.03)]">
         {TABS.map((tab) => {
           const active = activeTab === tab.key;
           return (
@@ -98,8 +98,8 @@ export function ReportsPage({
               className={cn(
                 'px-4 py-2 font-display text-[11px] font-semibold uppercase tracking-[0.06em] rounded-xl transition-colors cursor-pointer whitespace-nowrap',
                 active
-                  ? 'bg-[#1E1B18] text-[#FFFDF9]'
-                  : 'text-[#544D4A] hover:text-[#1E1B18]'
+                  ? 'bg-[#241E2B] text-[#FCF9FD]'
+                  : 'text-[#564E63] hover:text-[#241E2B]'
               )}
             >
               {tab.label}
@@ -111,14 +111,14 @@ export function ReportsPage({
       {/* Main Chart Card */}
       <SurfaceCard className="p-6">
         <div className="mb-5">
-          <h3 className="font-heading text-lg tracking-[0.01em] text-[#1E1B18]">
+          <h3 className="font-heading text-lg tracking-[0.01em] text-[#241E2B]">
             {activeTabMeta.label} Performance
           </h3>
-          <p className="text-xs text-[#544D4A] mt-0.5">{activeTabMeta.subtitle}</p>
+          <p className="text-xs text-[#564E63] mt-0.5">{activeTabMeta.subtitle}</p>
         </div>
 
         {filteredTrades.length === 0 ? (
-          <div className="h-[320px] flex items-center justify-center text-xs text-[#8B827E] border border-dashed border-[#1E1B18]/18 bg-[#FBEBF0]/45 rounded-xl">
+          <div className="h-[320px] flex items-center justify-center text-xs text-[#847B92] border border-dashed border-[#241E2B]/18 bg-[#F1E9F6]/45 rounded-xl">
             No trades match your active filter criteria.
           </div>
         ) : activeTab === 'R_MULTIPLE' ? (
@@ -128,33 +128,33 @@ export function ReportsPage({
                 data={reports.rDistribution}
                 margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#EDE0E4" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E6DDE9" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: '#544D4A', fontSize: 11 }}
-                  axisLine={{ stroke: '#E2D5DA' }}
+                  tick={{ fill: '#564E63', fontSize: 11 }}
+                  axisLine={{ stroke: '#D6CEDD' }}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fill: '#544D4A', fontSize: 11 }}
+                  tick={{ fill: '#564E63', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   allowDecimals={false}
                 />
                 <Tooltip
-                  cursor={{ fill: '#FBEBF0', opacity: 0.7 }}
+                  cursor={{ fill: '#F1E9F6', opacity: 0.7 }}
                   content={({ active, payload }) => {
                     if (!active || !payload?.length) return null;
                     const row = payload[0].payload as (typeof reports.rDistribution)[number];
                     return (
-                      <div className="bg-[#FFFDF9] border border-[#1E1B18]/20 rounded-xl px-3.5 py-2.5 text-xs shadow-[0_8px_24px_rgba(30,27,24,0.08)]">
-                        <div className="font-semibold text-[#1E1B18] mb-1">{row.label}</div>
-                        <div className="font-mono text-[#544D4A] tabular-nums">
-                          Trades: <strong className="text-[#1E1B18]">{row.count}</strong>
+                      <div className="bg-[#FCF9FD] border border-[#241E2B]/20 rounded-xl px-3.5 py-2.5 text-xs shadow-[0_8px_24px_rgba(30,27,24,0.08)]">
+                        <div className="font-semibold text-[#241E2B] mb-1">{row.label}</div>
+                        <div className="font-mono text-[#564E63] tabular-nums">
+                          Trades: <strong className="text-[#241E2B]">{row.count}</strong>
                         </div>
-                        <div className="font-mono tabular-nums mt-0.5 text-[#544D4A]">
+                        <div className="font-mono tabular-nums mt-0.5 text-[#564E63]">
                           Net P&amp;L:{' '}
-                          <span className={row.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'}>
+                          <span className={row.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'}>
                             {formatCurrency(row.netPnl, { signed: true })}
                           </span>
                         </div>
@@ -166,7 +166,7 @@ export function ReportsPage({
                   {reports.rDistribution.map((item) => (
                     <Cell
                       key={item.label}
-                      fill={item.isPositive ? '#74B49B' : '#E88B7D'}
+                      fill={item.isPositive ? '#76B59C' : '#D98290'}
                     />
                   ))}
                 </Bar>
@@ -180,42 +180,42 @@ export function ReportsPage({
                 data={bucketSeries}
                 margin={{ top: 10, right: 16, left: 0, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#EDE0E4" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E6DDE9" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: '#544D4A', fontSize: 11 }}
-                  axisLine={{ stroke: '#E2D5DA' }}
+                  tick={{ fill: '#564E63', fontSize: 11 }}
+                  axisLine={{ stroke: '#D6CEDD' }}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ fill: '#544D4A', fontSize: 11 }}
+                  tick={{ fill: '#564E63', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(v) => formatCurrency(v, { compact: true })}
                   width={60}
                 />
-                <ReferenceLine y={0} stroke="#D4C4CA" />
+                <ReferenceLine y={0} stroke="#D6CEDD" />
                 <Tooltip
-                  cursor={{ fill: '#FBEBF0', opacity: 0.7 }}
+                  cursor={{ fill: '#F1E9F6', opacity: 0.7 }}
                   content={({ active, payload }) => {
                     if (!active || !payload?.length) return null;
                     const row = payload[0].payload as (typeof bucketSeries)[number];
                     return (
-                      <div className="bg-[#FFFDF9] border border-[#1E1B18]/20 rounded-xl px-3.5 py-2.5 text-xs shadow-[0_8px_24px_rgba(30,27,24,0.08)]">
-                        <div className="font-semibold text-[#1E1B18] mb-1">{row.label}</div>
+                      <div className="bg-[#FCF9FD] border border-[#241E2B]/20 rounded-xl px-3.5 py-2.5 text-xs shadow-[0_8px_24px_rgba(30,27,24,0.08)]">
+                        <div className="font-semibold text-[#241E2B] mb-1">{row.label}</div>
                         <div className="flex justify-between gap-4 font-mono tabular-nums">
-                          <span className="text-[#544D4A]">Net P&amp;L</span>
-                          <span className={row.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'}>
+                          <span className="text-[#564E63]">Net P&amp;L</span>
+                          <span className={row.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'}>
                             {formatCurrency(row.netPnl, { signed: true })}
                           </span>
                         </div>
                         <div className="flex justify-between gap-4 font-mono tabular-nums mt-0.5">
-                          <span className="text-[#544D4A]">Win Rate</span>
-                          <span className="text-[#1E1B18]">{row.winRate.toFixed(1)}%</span>
+                          <span className="text-[#564E63]">Win Rate</span>
+                          <span className="text-[#241E2B]">{row.winRate.toFixed(1)}%</span>
                         </div>
                         <div className="flex justify-between gap-4 font-mono tabular-nums mt-0.5">
-                          <span className="text-[#544D4A]">Trades</span>
-                          <span className="text-[#1E1B18]">{row.trades}</span>
+                          <span className="text-[#564E63]">Trades</span>
+                          <span className="text-[#241E2B]">{row.trades}</span>
                         </div>
                       </div>
                     );
@@ -225,7 +225,7 @@ export function ReportsPage({
                   {bucketSeries.map((entry) => (
                     <Cell
                       key={entry.label}
-                      fill={entry.netPnl >= 0 ? '#74B49B' : '#E88B7D'}
+                      fill={entry.netPnl >= 0 ? '#76B59C' : '#D98290'}
                     />
                   ))}
                 </Bar>
@@ -237,15 +237,15 @@ export function ReportsPage({
 
       {/* Detailed Breakdown Table */}
       <SurfaceCard className="overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-[#1E1B18]/12">
-          <h4 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
+        <div className="px-5 py-3.5 border-b border-[#241E2B]/12">
+          <h4 className="font-heading text-base tracking-[0.01em] text-[#241E2B]">
             Segment Statistics
           </h4>
         </div>
         <div className="overflow-x-auto">
           {activeTab === 'R_MULTIPLE' ? (
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#FBEBF0] font-display text-[11px] uppercase tracking-[0.06em] text-[#544D4A] border-b border-[#1E1B18]/12">
+              <thead className="bg-[#F1E9F6] font-display text-[11px] uppercase tracking-[0.06em] text-[#564E63] border-b border-[#241E2B]/12">
                 <tr>
                   <th className="py-2.5 px-5 font-semibold">R-Multiple Bucket</th>
                   <th className="py-2.5 px-5 font-semibold text-right">Trade Count</th>
@@ -253,12 +253,12 @@ export function ReportsPage({
                   <th className="py-2.5 px-5 font-semibold text-right">Net P&amp;L</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E1B18]/10 font-mono tabular-nums">
+              <tbody className="divide-y divide-[#241E2B]/10 font-mono tabular-nums">
                 {reports.rDistribution.map((row) => (
-                  <tr key={row.label} className="hover:bg-[#FAF4EE]">
-                    <td className="py-2.5 px-5 font-medium text-[#1E1B18]">{row.label}</td>
-                    <td className="py-2.5 px-5 text-right text-[#1E1B18]">{row.count}</td>
-                    <td className="py-2.5 px-5 text-right text-[#544D4A]">
+                  <tr key={row.label} className="hover:bg-[#F6E7EC]">
+                    <td className="py-2.5 px-5 font-medium text-[#241E2B]">{row.label}</td>
+                    <td className="py-2.5 px-5 text-right text-[#241E2B]">{row.count}</td>
+                    <td className="py-2.5 px-5 text-right text-[#564E63]">
                       {filteredTrades.length > 0
                         ? ((row.count / filteredTrades.length) * 100).toFixed(1)
                         : '0.0'}
@@ -267,7 +267,7 @@ export function ReportsPage({
                     <td
                       className={cn(
                         'py-2.5 px-5 text-right font-semibold',
-                        row.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                        row.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
                       )}
                     >
                       {formatCurrency(row.netPnl, { signed: true })}
@@ -278,7 +278,7 @@ export function ReportsPage({
             </table>
           ) : (
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#FBEBF0] font-display text-[11px] uppercase tracking-[0.06em] text-[#544D4A] border-b border-[#1E1B18]/12">
+              <thead className="bg-[#F1E9F6] font-display text-[11px] uppercase tracking-[0.06em] text-[#564E63] border-b border-[#241E2B]/12">
                 <tr>
                   <th className="py-2.5 px-5 font-semibold">Segment</th>
                   <th className="py-2.5 px-5 font-semibold text-right">Trades</th>
@@ -288,21 +288,21 @@ export function ReportsPage({
                   <th className="py-2.5 px-5 font-semibold text-right">Total Net P&amp;L</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#1E1B18]/10 font-mono tabular-nums">
+              <tbody className="divide-y divide-[#241E2B]/10 font-mono tabular-nums">
                 {bucketSeries.map((row) => (
-                  <tr key={row.label} className="hover:bg-[#FAF4EE]">
-                    <td className="py-2.5 px-5 font-sans font-medium text-[#1E1B18]">
+                  <tr key={row.label} className="hover:bg-[#F6E7EC]">
+                    <td className="py-2.5 px-5 font-sans font-medium text-[#241E2B]">
                       {row.label}
                     </td>
-                    <td className="py-2.5 px-5 text-right text-[#1E1B18]">{row.trades}</td>
-                    <td className="py-2.5 px-5 text-right text-[#1E1B18]">{row.wins}</td>
-                    <td className="py-2.5 px-5 text-right text-[#1E1B18]">
+                    <td className="py-2.5 px-5 text-right text-[#241E2B]">{row.trades}</td>
+                    <td className="py-2.5 px-5 text-right text-[#241E2B]">{row.wins}</td>
+                    <td className="py-2.5 px-5 text-right text-[#241E2B]">
                       {row.winRate.toFixed(1)}%
                     </td>
                     <td
                       className={cn(
                         'py-2.5 px-5 text-right',
-                        row.avgPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                        row.avgPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
                       )}
                     >
                       {formatCurrency(row.avgPnl, { signed: true })}
@@ -310,7 +310,7 @@ export function ReportsPage({
                     <td
                       className={cn(
                         'py-2.5 px-5 text-right font-semibold',
-                        row.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                        row.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
                       )}
                     >
                       {formatCurrency(row.netPnl, { signed: true })}

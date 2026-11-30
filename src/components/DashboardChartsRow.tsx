@@ -28,27 +28,27 @@ export function DashboardChartsRow({ metrics }: DashboardChartsRowProps) {
       <SurfaceCard className="p-5">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
+            <h3 className="font-heading text-base tracking-[0.01em] text-[#241E2B]">
               Cumulative Net P&amp;L &amp; Drawdown
             </h3>
-            <p className="text-xs text-[#544D4A] mt-0.5">
+            <p className="text-xs text-[#564E63] mt-0.5">
               Account equity trajectory with peak-to-trough drawdown curve
             </p>
           </div>
-          <div className="flex items-center gap-4 text-xs text-[#544D4A]">
+          <div className="flex items-center gap-4 text-xs text-[#564E63]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-0.5 bg-[#6E80B8] inline-block rounded-full" />
+              <span className="w-2.5 h-0.5 bg-[#7E74AA] inline-block rounded-full" />
               Equity
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-0.5 bg-[#DE7B6E] inline-block rounded-full" />
+              <span className="w-2.5 h-0.5 bg-[#C96D7E] inline-block rounded-full" />
               Drawdown
             </span>
           </div>
         </div>
 
         {!hasData ? (
-          <div className="h-[270px] flex items-center justify-center text-xs text-[#8B827E] border border-dashed border-[#1E1B18]/18 bg-[#FBEBF0]/45 rounded-xl">
+          <div className="h-[270px] flex items-center justify-center text-xs text-[#847B92] border border-dashed border-[#241E2B]/18 bg-[#F6E7EC]/65 rounded-xl">
             No trades match the active filters.
           </div>
         ) : (
@@ -60,52 +60,52 @@ export function DashboardChartsRow({ metrics }: DashboardChartsRowProps) {
               >
                 <defs>
                   <linearGradient id="equityGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#C4CBE4" stopOpacity={0.68} />
-                    <stop offset="95%" stopColor="#C4CBE4" stopOpacity={0.08} />
+                    <stop offset="5%" stopColor="#CEC1DB" stopOpacity={0.74} />
+                    <stop offset="95%" stopColor="#E6E4F1" stopOpacity={0.1} />
                   </linearGradient>
                   <linearGradient id="ddGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#FAC2B3" stopOpacity={0.08} />
-                    <stop offset="95%" stopColor="#FAC2B3" stopOpacity={0.48} />
+                    <stop offset="5%" stopColor="#F8CFCD" stopOpacity={0.12} />
+                    <stop offset="95%" stopColor="#F2C7D8" stopOpacity={0.55} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#EDE0E4" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E6DDE9" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: '#544D4A', fontSize: 11 }}
-                  axisLine={{ stroke: '#E2D5DA' }}
+                  tick={{ fill: '#564E63', fontSize: 11 }}
+                  axisLine={{ stroke: '#D6CEDD' }}
                   tickLine={false}
                   minTickGap={24}
                 />
                 <YAxis
-                  tick={{ fill: '#544D4A', fontSize: 11 }}
+                  tick={{ fill: '#564E63', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(v) => formatCurrency(v, { compact: true })}
                   width={56}
                 />
-                <ReferenceLine y={0} stroke="#D4C4CA" strokeDasharray="3 3" />
+                <ReferenceLine y={0} stroke="#D6CEDD" strokeDasharray="3 3" />
                 <Tooltip
                   content={({ active, payload }) => {
                     if (!active || !payload?.length) return null;
                     const row = payload[0].payload as DashboardMetrics['equityCurve'][number];
                     return (
-                      <div className="bg-[#FFFDF9] border border-[#1E1B18]/20 rounded-xl px-3.5 py-2.5 text-xs shadow-[0_8px_24px_rgba(30,27,24,0.08)]">
-                        <div className="font-semibold text-[#1E1B18] mb-1">{row.date}</div>
+                      <div className="bg-[#FCF9FD] border border-[#241E2B]/20 rounded-xl px-3.5 py-2.5 text-xs shadow-[0_8px_24px_rgba(36,30,43,0.08)]">
+                        <div className="font-semibold text-[#241E2B] mb-1">{row.date}</div>
                         <div className="flex items-center justify-between gap-4 font-mono tabular-nums">
-                          <span className="text-[#544D4A]">Cum. Net P&amp;L</span>
-                          <span className={row.cumPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'}>
+                          <span className="text-[#564E63]">Cum. Net P&amp;L</span>
+                          <span className={row.cumPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'}>
                             {formatCurrency(row.cumPnl, { signed: true })}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-4 font-mono tabular-nums mt-0.5">
-                          <span className="text-[#544D4A]">Day P&amp;L</span>
-                          <span className={row.tradePnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'}>
+                          <span className="text-[#564E63]">Day P&amp;L</span>
+                          <span className={row.tradePnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'}>
                             {formatCurrency(row.tradePnl, { signed: true })}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-4 font-mono tabular-nums mt-0.5">
-                          <span className="text-[#544D4A]">Drawdown</span>
-                          <span className="text-[#B9443A]">
+                          <span className="text-[#564E63]">Drawdown</span>
+                          <span className="text-[#A93B4E]">
                             {formatCurrency(row.drawdown)}
                           </span>
                         </div>
@@ -116,7 +116,7 @@ export function DashboardChartsRow({ metrics }: DashboardChartsRowProps) {
                 <Area
                   type="monotone"
                   dataKey="drawdown"
-                  stroke="#DE7B6E"
+                  stroke="#C96D7E"
                   strokeWidth={1.5}
                   fill="url(#ddGrad)"
                   isAnimationActive={false}
@@ -124,7 +124,7 @@ export function DashboardChartsRow({ metrics }: DashboardChartsRowProps) {
                 <Area
                   type="monotone"
                   dataKey="cumPnl"
-                  stroke="#6E80B8"
+                  stroke="#7E74AA"
                   strokeWidth={2.25}
                   fill="url(#equityGrad)"
                   isAnimationActive={false}
@@ -139,27 +139,27 @@ export function DashboardChartsRow({ metrics }: DashboardChartsRowProps) {
       <SurfaceCard className="p-5">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
+            <h3 className="font-heading text-base tracking-[0.01em] text-[#241E2B]">
               Daily Net P&amp;L
             </h3>
-            <p className="text-xs text-[#544D4A] mt-0.5">
+            <p className="text-xs text-[#564E63] mt-0.5">
               Session-by-session realized profit and loss distribution
             </p>
           </div>
-          <div className="flex items-center gap-4 text-xs text-[#544D4A]">
+          <div className="flex items-center gap-4 text-xs text-[#564E63]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[#74B49B] inline-block" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-[#76B59C] inline-block" />
               Winning Day
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-sm bg-[#E88B7D] inline-block" />
+              <span className="w-2.5 h-2.5 rounded-sm bg-[#D98290] inline-block" />
               Losing Day
             </span>
           </div>
         </div>
 
         {!hasData ? (
-          <div className="h-[270px] flex items-center justify-center text-xs text-[#8B827E] border border-dashed border-[#1E1B18]/18 bg-[#FBEBF0]/45 rounded-xl">
+          <div className="h-[270px] flex items-center justify-center text-xs text-[#847B92] border border-dashed border-[#241E2B]/18 bg-[#F6E7EC]/65 rounded-xl">
             No daily sessions to chart.
           </div>
         ) : (
@@ -169,39 +169,39 @@ export function DashboardChartsRow({ metrics }: DashboardChartsRowProps) {
                 data={metrics.dailyPnl}
                 margin={{ top: 8, right: 10, left: 0, bottom: 0 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#EDE0E4" vertical={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E6DDE9" vertical={false} />
                 <XAxis
                   dataKey="label"
-                  tick={{ fill: '#544D4A', fontSize: 11 }}
-                  axisLine={{ stroke: '#E2D5DA' }}
+                  tick={{ fill: '#564E63', fontSize: 11 }}
+                  axisLine={{ stroke: '#D6CEDD' }}
                   tickLine={false}
                   minTickGap={20}
                 />
                 <YAxis
-                  tick={{ fill: '#544D4A', fontSize: 11 }}
+                  tick={{ fill: '#564E63', fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={(v) => formatCurrency(v, { compact: true })}
                   width={56}
                 />
-                <ReferenceLine y={0} stroke="#D4C4CA" />
+                <ReferenceLine y={0} stroke="#D6CEDD" />
                 <Tooltip
-                  cursor={{ fill: '#FBEBF0', opacity: 0.7 }}
+                  cursor={{ fill: '#E6E4F1', opacity: 0.7 }}
                   content={({ active, payload }) => {
                     if (!active || !payload?.length) return null;
                     const row = payload[0].payload as DashboardMetrics['dailyPnl'][number];
                     return (
-                      <div className="bg-[#FFFDF9] border border-[#1E1B18]/20 rounded-xl px-3.5 py-2.5 text-xs shadow-[0_8px_24px_rgba(30,27,24,0.08)]">
-                        <div className="font-semibold text-[#1E1B18] mb-1">{row.date}</div>
+                      <div className="bg-[#FCF9FD] border border-[#241E2B]/20 rounded-xl px-3.5 py-2.5 text-xs shadow-[0_8px_24px_rgba(36,30,43,0.08)]">
+                        <div className="font-semibold text-[#241E2B] mb-1">{row.date}</div>
                         <div className="flex items-center justify-between gap-4 font-mono tabular-nums">
-                          <span className="text-[#544D4A]">Net P&amp;L</span>
-                          <span className={row.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'}>
+                          <span className="text-[#564E63]">Net P&amp;L</span>
+                          <span className={row.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'}>
                             {formatCurrency(row.netPnl, { signed: true })}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-4 font-mono tabular-nums mt-0.5">
-                          <span className="text-[#544D4A]">Executions</span>
-                          <span className="text-[#1E1B18]">{row.tradeCount} trades</span>
+                          <span className="text-[#564E63]">Executions</span>
+                          <span className="text-[#241E2B]">{row.tradeCount} trades</span>
                         </div>
                       </div>
                     );
@@ -211,7 +211,7 @@ export function DashboardChartsRow({ metrics }: DashboardChartsRowProps) {
                   {metrics.dailyPnl.map((entry) => (
                     <Cell
                       key={entry.date}
-                      fill={entry.netPnl >= 0 ? '#74B49B' : '#E88B7D'}
+                      fill={entry.netPnl >= 0 ? '#76B59C' : '#D98290'}
                     />
                   ))}
                 </Bar>

@@ -206,17 +206,42 @@ export function TradeDetailPage({
     );
   };
 
+  const compressImageToDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Failed to read image'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Failed to decode image'));
+        img.onload = () => {
+          const maxDim = 1200;
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const width = Math.max(1, Math.round(img.width * scale));
+          const height = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(String(reader.result));
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          resolve(dataUrl.slice(0, 240000));
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+
   const handleImageFiles = (files: FileList | null) => {
     if (!files) return;
     Array.from(files).forEach((file) => {
       if (!file.type.startsWith('image/')) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          setScreenshots((prev) => [...prev, reader.result as string]);
-        }
-      };
-      reader.readAsDataURL(file);
+      void compressImageToDataUrl(file).then((dataUrl) => {
+        setScreenshots((prev) => (prev.length >= 5 ? prev : [...prev, dataUrl]));
+      });
     });
   };
 
@@ -227,13 +252,9 @@ export function TradeDetailPage({
       if (item.type.startsWith('image/')) {
         const file = item.getAsFile();
         if (file) {
-          const reader = new FileReader();
-          reader.onload = () => {
-            if (typeof reader.result === 'string') {
-              setScreenshots((prev) => [...prev, reader.result as string]);
-            }
-          };
-          reader.readAsDataURL(file);
+          void compressImageToDataUrl(file).then((dataUrl) => {
+            setScreenshots((prev) => (prev.length >= 5 ? prev : [...prev, dataUrl]));
+          });
         }
       }
     }
@@ -277,11 +298,11 @@ export function TradeDetailPage({
   return (
     <div className="space-y-5" onPaste={handlePaste}>
       {/* Top Trade Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-[#FFFDF9] border border-[#1E1B18]/15 rounded-2xl px-5 py-4 shadow-[0_2px_10px_rgba(30,27,24,0.04)]">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-[#FCF9FD] border border-[#241E2B]/15 rounded-2xl px-5 py-4 shadow-[0_2px_10px_rgba(30,27,24,0.04)]">
         <div className="flex items-center gap-4">
           <button
             onClick={onBack}
-            className="p-2 rounded-xl bg-[#FBEBF0] border border-[#1E1B18]/15 text-[#544D4A] hover:text-[#1E1B18] hover:border-[#1E1B18]/35 cursor-pointer"
+            className="p-2 rounded-xl bg-[#F1E9F6] border border-[#241E2B]/15 text-[#564E63] hover:text-[#241E2B] hover:border-[#241E2B]/35 cursor-pointer"
             aria-label="Back to trades"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -289,37 +310,37 @@ export function TradeDetailPage({
 
           <div>
             <div className="flex items-center gap-3">
-              <h2 className="font-heading text-2xl tracking-[0.01em] text-[#1E1B18]">
+              <h2 className="font-heading text-2xl tracking-[0.01em] text-[#241E2B]">
                 {trade.symbol}
               </h2>
               <span
                 className={cn(
                   'font-mono text-xs font-semibold',
-                  trade.side === 'LONG' ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                  trade.side === 'LONG' ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
                 )}
               >
                 {trade.side}
               </span>
-              <span className="text-[#8B827E]">·</span>
+              <span className="text-[#847B92]">·</span>
               <span
                 className={cn(
                   'font-mono text-xs font-semibold px-2 py-0.5 rounded-md border',
                   trade.status === 'WIN'
-                    ? 'bg-[#DCECE1] text-[#1D6B4B] border-[#94BEA3]'
+                    ? 'bg-[#DCEBE6] text-[#1D6B4B] border-[#9BC3B5]'
                     : trade.status === 'LOSS'
-                      ? 'bg-[#FCE0D8] text-[#B9443A] border-[#E8A598]'
-                      : 'bg-[#DCE1F2]/70 text-[#544D4A] border-[#B4BEDE]'
+                      ? 'bg-[#FDDEE4] text-[#A93B4E] border-[#DFADB6]'
+                      : 'bg-[#D9D8EA]/70 text-[#564E63] border-[#B7B3D2]'
                 )}
               >
                 {trade.status}
               </span>
               {scalingSummary.entryLegsCount > 1 && (
-                <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-[#DCE1F2] border border-[#1E1B18]/20 text-[#1E1B18]">
+                <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-[#D9D8EA] border border-[#241E2B]/20 text-[#241E2B]">
                   {scalingSummary.entryLegsCount} pos
                 </span>
               )}
             </div>
-            <p className="text-xs text-[#544D4A] font-mono tabular-nums mt-1">
+            <p className="text-xs text-[#564E63] font-mono tabular-nums mt-1">
               {formatDateTimeShort(trade.openTime)} → {formatDateTimeShort(trade.closeTime)} · Hold{' '}
               {formatDuration(trade.holdDurationSec)} · {trade.broker}
             </p>
@@ -328,39 +349,39 @@ export function TradeDetailPage({
 
         <div className="flex flex-wrap items-center gap-6 font-mono tabular-nums">
           <div>
-            <span className="font-display text-[11px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+            <span className="font-display text-[11px] font-semibold uppercase tracking-[0.06em] text-[#564E63] block">
               Net P&amp;L
             </span>
             <span
               className={cn(
                 'text-lg font-bold',
-                trade.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                trade.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
               )}
             >
               {formatCurrency(trade.netPnl, { signed: true })}
             </span>
           </div>
           <div>
-            <span className="font-display text-[11px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+            <span className="font-display text-[11px] font-semibold uppercase tracking-[0.06em] text-[#564E63] block">
               Net ROI
             </span>
             <span
               className={cn(
                 'text-sm font-semibold',
-                trade.netRoi >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                trade.netRoi >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
               )}
             >
               {formatPercent(trade.netRoi)}
             </span>
           </div>
           <div>
-            <span className="font-display text-[11px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+            <span className="font-display text-[11px] font-semibold uppercase tracking-[0.06em] text-[#564E63] block">
               R-Multiple
             </span>
             <span
               className={cn(
                 'text-sm font-semibold',
-                trade.rMultiple >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                trade.rMultiple >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
               )}
             >
               {formatRMultiple(trade.rMultiple)}
@@ -404,7 +425,7 @@ export function TradeDetailPage({
               aria-label="Delete trade"
               title="Delete trade"
             >
-              <Trash2 className="w-3.5 h-3.5 text-[#8B827E] hover:text-[#B9443A]" />
+              <Trash2 className="w-3.5 h-3.5 text-[#847B92] hover:text-[#A93B4E]" />
             </Button>
           )}
         </div>
@@ -418,32 +439,32 @@ export function TradeDetailPage({
           {/* Execution Stats Strip */}
           <SurfaceCard className="p-4 grid grid-cols-2 sm:grid-cols-4 gap-4 font-mono tabular-nums">
             <div>
-              <span className="font-display text-[11px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+              <span className="font-display text-[11px] font-semibold uppercase tracking-[0.06em] text-[#564E63] block">
                 Entry Avg
               </span>
-              <span className="text-sm font-semibold text-[#1E1B18]">
+              <span className="text-sm font-semibold text-[#241E2B]">
                 {formatPrice(trade.entryPrice, trade.assetClass, trade.symbol)}
               </span>
             </div>
             <div>
-              <span className="font-display text-[11px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+              <span className="font-display text-[11px] font-semibold uppercase tracking-[0.06em] text-[#564E63] block">
                 Exit Avg
               </span>
-              <span className="text-sm font-semibold text-[#1E1B18]">
+              <span className="text-sm font-semibold text-[#241E2B]">
                 {formatPrice(trade.exitPrice, trade.assetClass, trade.symbol)}
               </span>
             </div>
             <div>
-              <span className="font-display text-[11px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+              <span className="font-display text-[11px] font-semibold uppercase tracking-[0.06em] text-[#564E63] block">
                 Total Qty
               </span>
-              <span className="text-sm font-semibold text-[#1E1B18]">{trade.quantity}</span>
+              <span className="text-sm font-semibold text-[#241E2B]">{trade.quantity}</span>
             </div>
             <div>
-              <span className="font-display text-[11px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+              <span className="font-display text-[11px] font-semibold uppercase tracking-[0.06em] text-[#564E63] block">
                 Commissions
               </span>
-              <span className="text-sm font-semibold text-[#544D4A]">
+              <span className="text-sm font-semibold text-[#564E63]">
                 {formatCurrency(trade.commission)}
               </span>
             </div>
@@ -451,56 +472,56 @@ export function TradeDetailPage({
 
           {/* Martingale / Position Scaling Breakdown */}
           {scalingSummary.entryLegsCount > 1 && (
-            <SurfaceCard className="p-4 bg-[#DCE1F2]/35 border-[#B4BEDE]">
+            <SurfaceCard className="p-4 bg-[#D9D8EA]/35 border-[#B7B3D2]">
               <div className="flex items-center justify-between gap-2 mb-3">
-                <h3 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
+                <h3 className="font-heading text-base tracking-[0.01em] text-[#241E2B]">
                   Martingale / Position Scaling Breakdown
                 </h3>
-                <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FFFDF9] border border-[#1E1B18]/18 text-[#1E1B18]">
+                <span className="font-mono text-[11px] font-semibold px-2 py-0.5 rounded-md bg-[#FCF9FD] border border-[#241E2B]/18 text-[#241E2B]">
                   {scalingSummary.entryLegsCount} in · {scalingSummary.exitLegsCount} out
                 </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 font-mono tabular-nums">
                 <div>
-                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#564E63] block">
                     Entry Layers
                   </span>
-                  <span className="text-sm font-semibold text-[#1E1B18]">
+                  <span className="text-sm font-semibold text-[#241E2B]">
                     {scalingSummary.entryLegsCount} positions
                   </span>
                 </div>
                 <div>
-                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#564E63] block">
                     Total Lots / Qty
                   </span>
-                  <span className="text-sm font-semibold text-[#1E1B18]">{trade.quantity}</span>
+                  <span className="text-sm font-semibold text-[#241E2B]">{trade.quantity}</span>
                 </div>
                 <div>
-                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#564E63] block">
                     Lot Sizing Range
                   </span>
-                  <span className="text-sm font-semibold text-[#1E1B18]">
+                  <span className="text-sm font-semibold text-[#241E2B]">
                     {scalingSummary.minLot === scalingSummary.maxLot
                       ? scalingSummary.minLot
                       : `${scalingSummary.minLot} → ${scalingSummary.maxLot}`}
                   </span>
                 </div>
                 <div>
-                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#564E63] block">
                     Avg Entry (BE)
                   </span>
-                  <span className="text-sm font-semibold text-[#1E1B18]">
+                  <span className="text-sm font-semibold text-[#241E2B]">
                     {formatPrice(trade.entryPrice, trade.assetClass, trade.symbol)}
                   </span>
                 </div>
                 <div>
-                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+                  <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#564E63] block">
                     Net Swap
                   </span>
                   <span
                     className={cn(
                       'text-sm font-semibold',
-                      scalingSummary.netSwap >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                      scalingSummary.netSwap >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
                     )}
                   >
                     {formatCurrency(scalingSummary.netSwap, { signed: true })}
@@ -512,19 +533,19 @@ export function TradeDetailPage({
 
           {/* Executions Ledger */}
           <SurfaceCard className="overflow-hidden">
-            <div className="px-5 py-3.5 border-b border-[#1E1B18]/12 flex items-center justify-between gap-2">
-              <h3 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
+            <div className="px-5 py-3.5 border-b border-[#241E2B]/12 flex items-center justify-between gap-2">
+              <h3 className="font-heading text-base tracking-[0.01em] text-[#241E2B]">
                 Order Executions ({scalingSummary.rows.length})
               </h3>
               {scalingSummary.entryLegsCount > 1 && (
-                <span className="text-[11px] font-mono text-[#544D4A]">
+                <span className="text-[11px] font-mono text-[#564E63]">
                   Cumulative open size &amp; running break-even average
                 </span>
               )}
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#FBEBF0] font-display text-[11px] uppercase tracking-[0.06em] text-[#544D4A] border-b border-[#1E1B18]/12">
+                <thead className="bg-[#F1E9F6] font-display text-[11px] uppercase tracking-[0.06em] text-[#564E63] border-b border-[#241E2B]/12">
                   <tr>
                     <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Leg</th>
                     <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Timestamp</th>
@@ -536,46 +557,46 @@ export function TradeDetailPage({
                     <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Fee</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#1E1B18]/10 font-mono tabular-nums">
+                <tbody className="divide-y divide-[#241E2B]/10 font-mono tabular-nums">
                   {scalingSummary.rows.map(({ ex, isEntry, legLabel, runningOpenQty, runningBePrice }) => (
-                    <tr key={ex.id} className="hover:bg-[#FAF4EE]">
+                    <tr key={ex.id} className="hover:bg-[#F6E7EC]">
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <span
                           className={cn(
                             'inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-md border',
                             isEntry
-                              ? 'bg-[#DCECE1] text-[#1D6B4B] border-[#94BEA3]'
-                              : 'bg-[#FCE0D8] text-[#B9443A] border-[#E8A598]'
+                              ? 'bg-[#DCEBE6] text-[#1D6B4B] border-[#9BC3B5]'
+                              : 'bg-[#FDDEE4] text-[#A93B4E] border-[#DFADB6]'
                           )}
                         >
                           {legLabel}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 text-[#544D4A] whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-[#564E63] whitespace-nowrap">
                         {formatDateTimeShort(ex.executedAt)}
                       </td>
                       <td
                         className={cn(
                           'py-2.5 px-3 font-semibold whitespace-nowrap',
-                          ex.side === 'BUY' ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                          ex.side === 'BUY' ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
                         )}
                       >
                         {ex.side}
                       </td>
-                      <td className="py-2.5 px-3 text-right text-[#1E1B18]">{ex.quantity}</td>
-                      <td className="py-2.5 px-3 text-right text-[#1E1B18] font-medium">
+                      <td className="py-2.5 px-3 text-right text-[#241E2B]">{ex.quantity}</td>
+                      <td className="py-2.5 px-3 text-right text-[#241E2B] font-medium">
                         {formatPrice(ex.price, trade.assetClass, trade.symbol)}
                       </td>
-                      <td className="py-2.5 px-3 text-right text-[#1E1B18]">
+                      <td className="py-2.5 px-3 text-right text-[#241E2B]">
                         {runningOpenQty.toFixed(2)}
                       </td>
-                      <td className="py-2.5 px-3 text-right text-[#544D4A]">
+                      <td className="py-2.5 px-3 text-right text-[#564E63]">
                         {formatPrice(runningBePrice, trade.assetClass, trade.symbol)}
                       </td>
-                      <td className="py-2.5 px-3 text-right text-[#544D4A] whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right text-[#564E63] whitespace-nowrap">
                         <span>{formatCurrency(ex.commission)}</span>
                         {ex.swap !== undefined && ex.swap !== 0 && (
-                          <span className="block text-[10px] text-[#8B827E]">
+                          <span className="block text-[10px] text-[#847B92]">
                             Swap {ex.swap >= 0 ? '+' : ''}
                             {formatCurrency(ex.swap)}
                           </span>
@@ -594,7 +615,7 @@ export function TradeDetailPage({
           {/* Playbook & Tags */}
           <SurfaceCard className="p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
+              <h3 className="font-heading text-base tracking-[0.01em] text-[#241E2B]">
                 Playbook &amp; Tagging
               </h3>
               <SelectInput
@@ -615,8 +636,8 @@ export function TradeDetailPage({
             </div>
 
             {activePlaybook && (
-              <div className="bg-[#FAF4EE] border border-[#1E1B18]/15 rounded-xl p-3.5 space-y-2">
-                <div className="font-display text-xs font-semibold uppercase tracking-[0.04em] text-[#1E1B18]">
+              <div className="bg-[#F6E7EC] border border-[#241E2B]/15 rounded-xl p-3.5 space-y-2">
+                <div className="font-display text-xs font-semibold uppercase tracking-[0.04em] text-[#241E2B]">
                   {activePlaybook.name} Checklist
                 </div>
                 {activePlaybook.rules.map((rule) => {
@@ -624,15 +645,15 @@ export function TradeDetailPage({
                   return (
                     <label
                       key={rule.id}
-                      className="flex items-start gap-2.5 text-xs text-[#544D4A] cursor-pointer hover:text-[#1E1B18]"
+                      className="flex items-start gap-2.5 text-xs text-[#564E63] cursor-pointer hover:text-[#241E2B]"
                     >
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleRule(rule.id)}
-                        className="mt-0.5 accent-[#1E1B18] rounded cursor-pointer"
+                        className="mt-0.5 accent-[#241E2B] rounded cursor-pointer"
                       />
-                      <span className={checked ? 'line-through text-[#8B827E]' : ''}>
+                      <span className={checked ? 'line-through text-[#847B92]' : ''}>
                         {rule.text}
                       </span>
                     </label>
@@ -643,7 +664,7 @@ export function TradeDetailPage({
 
             {/* Setup Tags */}
             <div>
-              <span className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A] block mb-2">
+              <span className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63] block mb-2">
                 Playbook Setups
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -656,8 +677,8 @@ export function TradeDetailPage({
                       className={cn(
                         'px-2.5 py-1 text-xs rounded-lg border transition-colors cursor-pointer',
                         selected
-                          ? 'bg-[#DCE1F2] border-[#1E1B18] text-[#1E1B18] font-medium'
-                          : 'bg-[#FFFDF9] border-[#1E1B18]/20 text-[#544D4A] hover:text-[#1E1B18]'
+                          ? 'bg-[#D9D8EA] border-[#241E2B] text-[#241E2B] font-medium'
+                          : 'bg-[#FCF9FD] border-[#241E2B]/20 text-[#564E63] hover:text-[#241E2B]'
                       )}
                     >
                       {name}
@@ -669,7 +690,7 @@ export function TradeDetailPage({
 
             {/* Mistake Tags */}
             <div>
-              <span className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A] block mb-2">
+              <span className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63] block mb-2">
                 Execution Mistakes
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -682,8 +703,8 @@ export function TradeDetailPage({
                       className={cn(
                         'px-2.5 py-1 text-xs rounded-lg border transition-colors cursor-pointer',
                         selected
-                          ? 'bg-[#FCE0D8] border-[#E8A598] text-[#B9443A] font-medium'
-                          : 'bg-[#FFFDF9] border-[#1E1B18]/20 text-[#544D4A] hover:text-[#1E1B18]'
+                          ? 'bg-[#FDDEE4] border-[#DFADB6] text-[#A93B4E] font-medium'
+                          : 'bg-[#FCF9FD] border-[#241E2B]/20 text-[#564E63] hover:text-[#241E2B]'
                       )}
                     >
                       {name}
@@ -694,13 +715,13 @@ export function TradeDetailPage({
             </div>
 
             {/* Quick Create Tag */}
-            <div className="flex items-center gap-2 pt-2 border-t border-[#1E1B18]/12">
+            <div className="flex items-center gap-2 pt-2 border-t border-[#241E2B]/12">
               <input
                 type="text"
                 value={newTagText}
                 onChange={(e) => setNewTagText(e.target.value)}
                 placeholder="New custom tag..."
-                className="flex-1 bg-[#FBEBF0]/45 border border-[#1E1B18]/20 rounded-xl px-3 py-1.5 text-xs text-[#1E1B18] placeholder:text-[#8B827E] focus:outline-none focus:ring-2 focus:ring-[#1E1B18]"
+                className="flex-1 bg-[#F1E9F6]/45 border border-[#241E2B]/20 rounded-xl px-3 py-1.5 text-xs text-[#241E2B] placeholder:text-[#847B92] focus:outline-none focus:ring-2 focus:ring-[#241E2B]"
               />
               <SelectInput
                 ariaLabel="Tag type"
@@ -720,7 +741,7 @@ export function TradeDetailPage({
           {/* Rich Notes Editor with Templates */}
           <SurfaceCard className="p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
+              <h3 className="font-heading text-base tracking-[0.01em] text-[#241E2B]">
                 Trade Journal &amp; Notes
               </h3>
               <SelectInput
@@ -741,7 +762,7 @@ export function TradeDetailPage({
                     if (tpl.field === 'executionReview') setExecutionReview(tpl.text);
                     if (tpl.field === 'psychologicalState') setPsychologicalState(tpl.text);
                   }}
-                  className="px-2.5 py-1 font-display text-[11px] font-semibold uppercase tracking-[0.04em] bg-[#FBEBF0] hover:bg-[#EAE090] border border-[#1E1B18]/18 rounded-lg text-[#1E1B18] cursor-pointer transition-colors"
+                  className="px-2.5 py-1 font-display text-[11px] font-semibold uppercase tracking-[0.04em] bg-[#F1E9F6] hover:bg-[#FAF0D5] border border-[#241E2B]/18 rounded-lg text-[#241E2B] cursor-pointer transition-colors"
                 >
                   + Insert {tpl.label}
                 </button>
@@ -750,7 +771,7 @@ export function TradeDetailPage({
 
             <div className="space-y-3">
               <div>
-                <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A] mb-1">
+                <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63] mb-1">
                   Pre-Market Plan
                 </label>
                 <textarea
@@ -758,12 +779,12 @@ export function TradeDetailPage({
                   value={preMarketPlan}
                   onChange={(e) => setPreMarketPlan(e.target.value)}
                   placeholder="Key levels, catalyst, invalidation thesis..."
-                  className="w-full bg-[#FBEBF0]/45 border border-[#1E1B18]/20 rounded-xl px-3 py-2 text-xs text-[#1E1B18] placeholder:text-[#8B827E] focus:outline-none focus:ring-2 focus:ring-[#1E1B18]"
+                  className="w-full bg-[#F1E9F6]/45 border border-[#241E2B]/20 rounded-xl px-3 py-2 text-xs text-[#241E2B] placeholder:text-[#847B92] focus:outline-none focus:ring-2 focus:ring-[#241E2B]"
                 />
               </div>
 
               <div>
-                <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A] mb-1">
+                <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63] mb-1">
                   Execution Review
                 </label>
                 <textarea
@@ -771,12 +792,12 @@ export function TradeDetailPage({
                   value={executionReview}
                   onChange={(e) => setExecutionReview(e.target.value)}
                   placeholder="Did entry, scaling, and exit follow your playbook?"
-                  className="w-full bg-[#FBEBF0]/45 border border-[#1E1B18]/20 rounded-xl px-3 py-2 text-xs text-[#1E1B18] placeholder:text-[#8B827E] focus:outline-none focus:ring-2 focus:ring-[#1E1B18]"
+                  className="w-full bg-[#F1E9F6]/45 border border-[#241E2B]/20 rounded-xl px-3 py-2 text-xs text-[#241E2B] placeholder:text-[#847B92] focus:outline-none focus:ring-2 focus:ring-[#241E2B]"
                 />
               </div>
 
               <div>
-                <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A] mb-1">
+                <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63] mb-1">
                   Psychological State
                 </label>
                 <textarea
@@ -784,18 +805,18 @@ export function TradeDetailPage({
                   value={psychologicalState}
                   onChange={(e) => setPsychologicalState(e.target.value)}
                   placeholder="Mindset, focus level, emotional discipline..."
-                  className="w-full bg-[#FBEBF0]/45 border border-[#1E1B18]/20 rounded-xl px-3 py-2 text-xs text-[#1E1B18] placeholder:text-[#8B827E] focus:outline-none focus:ring-2 focus:ring-[#1E1B18]"
+                  className="w-full bg-[#F1E9F6]/45 border border-[#241E2B]/20 rounded-xl px-3 py-2 text-xs text-[#241E2B] placeholder:text-[#847B92] focus:outline-none focus:ring-2 focus:ring-[#241E2B]"
                 />
               </div>
             </div>
 
             {/* Screenshot Dropzone / Paste */}
             <div>
-              <span className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A] mb-1.5">
+              <span className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63] mb-1.5">
                 Chart Markups (Upload or Paste Ctrl+V)
               </span>
-              <label className="flex items-center justify-center gap-2 border-2 border-dashed border-[#1E1B18]/25 hover:border-[#1E1B18] bg-[#FBEBF0]/45 rounded-xl p-3.5 text-xs text-[#544D4A] hover:text-[#1E1B18] cursor-pointer transition-colors">
-                <ImagePlus className="w-4 h-4 text-[#1E1B18]" />
+              <label className="flex items-center justify-center gap-2 border-2 border-dashed border-[#241E2B]/25 hover:border-[#241E2B] bg-[#F1E9F6]/45 rounded-xl p-3.5 text-xs text-[#564E63] hover:text-[#241E2B] cursor-pointer transition-colors">
+                <ImagePlus className="w-4 h-4 text-[#241E2B]" />
                 <span>Drop chart screenshot or click to upload</span>
                 <input
                   type="file"
@@ -811,7 +832,7 @@ export function TradeDetailPage({
                   {screenshots.map((src, idx) => (
                     <div
                       key={idx}
-                      className="relative group rounded-xl overflow-hidden border border-[#1E1B18]/18 bg-[#FAF4EE]"
+                      className="relative group rounded-xl overflow-hidden border border-[#241E2B]/18 bg-[#F6E7EC]"
                     >
                       <img
                         src={src}
@@ -824,7 +845,7 @@ export function TradeDetailPage({
                           setScreenshots((prev) => prev.filter((_, i) => i !== idx))
                         }
                         aria-label="Remove screenshot"
-                        className="absolute top-1.5 right-1.5 p-1 rounded-lg bg-[#1E1B18]/85 text-[#FFFDF9] opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                        className="absolute top-1.5 right-1.5 p-1 rounded-lg bg-[#241E2B]/85 text-[#FCF9FD] opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                       >
                         <X className="w-3 h-3" />
                       </button>

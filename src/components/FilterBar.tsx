@@ -32,9 +32,9 @@ export function FilterBar({ filters, onChange, symbols, setupTags }: FilterBarPr
     filters.side !== 'ALL';
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FFFDF9] border border-[#1E1B18]/15 rounded-2xl px-4 py-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FCF9FD] border border-[#241E2B]/15 rounded-2xl px-4 py-3">
       {/* Date Range Segmented Control */}
-      <div className="flex items-center gap-1 bg-[#FBEBF0] border border-[#1E1B18]/15 rounded-xl p-1 overflow-x-auto max-w-full">
+      <div className="flex items-center gap-1 bg-[#F1E9F6] border border-[#241E2B]/15 rounded-xl p-1 overflow-x-auto max-w-full">
         {DATE_RANGES.map((dr) => {
           const active = filters.dateRange === dr.key;
           return (
@@ -44,8 +44,8 @@ export function FilterBar({ filters, onChange, symbols, setupTags }: FilterBarPr
               className={cn(
                 'font-display px-3 py-1.5 text-[11px] uppercase tracking-[0.06em] font-semibold rounded-lg transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0',
                 active
-                  ? 'bg-[#1E1B18] text-[#FFFDF9]'
-                  : 'text-[#544D4A] hover:text-[#1E1B18]'
+                  ? 'bg-[#241E2B] text-[#FCF9FD]'
+                  : 'text-[#564E63] hover:text-[#241E2B]'
               )}
             >
               {dr.label}
@@ -76,7 +76,7 @@ export function FilterBar({ filters, onChange, symbols, setupTags }: FilterBarPr
           ]}
         />
 
-        <div className="flex items-center gap-1 bg-[#FBEBF0] border border-[#1E1B18]/15 rounded-xl p-1">
+        <div className="flex items-center gap-1 bg-[#F1E9F6] border border-[#241E2B]/15 rounded-xl p-1">
           {SIDES.map((s) => {
             const active = filters.side === s.key;
             return (
@@ -86,8 +86,8 @@ export function FilterBar({ filters, onChange, symbols, setupTags }: FilterBarPr
                 className={cn(
                   'font-display px-2.5 py-1 text-[11px] uppercase tracking-[0.06em] font-semibold rounded-lg transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0',
                   active
-                    ? 'bg-[#FFFDF9] text-[#1E1B18] border border-[#1E1B18]/25'
-                    : 'text-[#544D4A] hover:text-[#1E1B18] border border-transparent'
+                    ? 'bg-[#FCF9FD] text-[#241E2B] border border-[#241E2B]/25'
+                    : 'text-[#564E63] hover:text-[#241E2B] border border-transparent'
                 )}
               >
                 {s.label}
@@ -106,7 +106,7 @@ export function FilterBar({ filters, onChange, symbols, setupTags }: FilterBarPr
                 side: 'ALL',
               })
             }
-            className="font-display inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] uppercase tracking-[0.06em] font-semibold text-[#544D4A] hover:text-[#1E1B18] rounded-xl hover:bg-[#F5E9EC] transition-colors cursor-pointer whitespace-nowrap"
+            className="font-display inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] uppercase tracking-[0.06em] font-semibold text-[#564E63] hover:text-[#241E2B] rounded-xl hover:bg-[#F6E7EC] transition-colors cursor-pointer whitespace-nowrap"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset</span>

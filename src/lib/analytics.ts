@@ -71,7 +71,10 @@ export interface DashboardMetrics {
   }[];
 }
 
-export function computeDashboardMetrics(trades: Trade[]): DashboardMetrics {
+export function computeDashboardMetrics(
+  trades: Trade[],
+  startingEquity: number = STARTING_ACCOUNT_EQUITY
+): DashboardMetrics {
   if (trades.length === 0) {
     return {
       totalTrades: 0,
@@ -137,7 +140,12 @@ export function computeDashboardMetrics(trades: Trade[]): DashboardMetrics {
   const avgWinLossRatio = avgLoss > 0 ? avgWin / avgLoss : avgWin > 0 ? 2.5 : 0;
   const expectancy = netPnl / chronological.length;
   const avgRMultiple = rSum / chronological.length;
-  const netReturnPct = (netPnl / STARTING_ACCOUNT_EQUITY) * 100;
+  const effectiveStartingEquity =
+    Number.isFinite(startingEquity) && startingEquity >= 0
+      ? startingEquity
+      : STARTING_ACCOUNT_EQUITY;
+  const netReturnPct =
+    effectiveStartingEquity > 0 ? (netPnl / effectiveStartingEquity) * 100 : 0;
 
   // Daily aggregation + equity curve with drawdown shading
   const dailyMap = new Map<string, { netPnl: number; tradeCount: number }>();
@@ -190,7 +198,10 @@ export function computeDashboardMetrics(trades: Trade[]): DashboardMetrics {
   const consistencyScore = sortedDays.length > 0 ? Math.min(100, (greenDays / sortedDays.length) * 115) : 0;
 
   const mistakeFreePct = (mistakeFreeCount / chronological.length) * 100;
-  const ddPenalty = Math.min(30, (Math.abs(maxDrawdown) / STARTING_ACCOUNT_EQUITY) * 200);
+  const ddPenalty =
+    effectiveStartingEquity > 0
+      ? Math.min(30, (Math.abs(maxDrawdown) / effectiveStartingEquity) * 200)
+      : 0;
   const riskScore = Math.min(100, Math.max(15, mistakeFreePct * 0.85 + (30 - ddPenalty)));
 
   const zellaScore = Number(

@@ -71,7 +71,7 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
       return {
         time: aligned as Time,
         position: isBuy ? 'belowBar' : 'aboveBar',
-        color: isBuy ? '#1D6B4B' : '#B9443A',
+        color: isBuy ? '#1D6B4B' : '#A93B4E',
         shape: isBuy ? 'arrowUp' : 'arrowDown',
         text: label,
       };
@@ -86,24 +86,24 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
 
     const chart = createChart(el, {
       layout: {
-        background: { type: ColorType.Solid, color: '#FFFDF9' },
-        textColor: '#544D4A',
-        fontFamily: "'JetBrains Mono', monospace",
+        background: { type: ColorType.Solid, color: '#FCF9FD' },
+        textColor: '#564E63',
+        fontFamily: "'PT Sans', sans-serif",
         fontSize: 11,
       },
       grid: {
-        vertLines: { color: '#F2E5E9' },
-        horzLines: { color: '#F2E5E9' },
+        vertLines: { color: '#EEE7F2' },
+        horzLines: { color: '#EEE7F2' },
       },
       crosshair: {
-        vertLine: { color: '#1E1B18', width: 1, labelBackgroundColor: '#1E1B18' },
-        horzLine: { color: '#1E1B18', width: 1, labelBackgroundColor: '#1E1B18' },
+        vertLine: { color: '#241E2B', width: 1, labelBackgroundColor: '#241E2B' },
+        horzLine: { color: '#241E2B', width: 1, labelBackgroundColor: '#241E2B' },
       },
       rightPriceScale: {
-        borderColor: '#E5D8DC',
+        borderColor: '#D6CEDD',
       },
       timeScale: {
-        borderColor: '#E5D8DC',
+        borderColor: '#D6CEDD',
         timeVisible: true,
         secondsVisible: false,
       },
@@ -112,11 +112,11 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
     });
 
     const candleSeries = chart.addSeries(CandlestickSeries, {
-      upColor: '#74B49B',
-      downColor: '#E88B7D',
+      upColor: '#76B59C',
+      downColor: '#D98290',
       borderVisible: false,
       wickUpColor: '#488E71',
-      wickDownColor: '#C2564A',
+      wickDownColor: '#A93B4E',
       priceFormat: {
         type: 'price',
         precision: trade.assetClass === 'FOREX' ? 4 : 2,
@@ -143,7 +143,7 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
 
     candleSeries.createPriceLine({
       price: trade.entryPrice,
-      color: '#6E80B8',
+      color: '#7E74AA',
       lineWidth: 1,
       lineStyle: 2,
       axisLabelVisible: true,
@@ -152,7 +152,7 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
 
     candleSeries.createPriceLine({
       price: trade.exitPrice,
-      color: trade.netPnl >= 0 ? '#488E71' : '#C2564A',
+      color: trade.netPnl >= 0 ? '#488E71' : '#A93B4E',
       lineWidth: 1,
       lineStyle: 2,
       axisLabelVisible: true,
@@ -207,7 +207,7 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
       slice.map((c) => ({
         time: c.time as Time,
         value: c.volume,
-        color: c.close >= c.open ? 'rgba(116, 180, 155, 0.4)' : 'rgba(232, 139, 125, 0.4)',
+        color: c.close >= c.open ? 'rgba(118, 181, 156, 0.42)' : 'rgba(217, 130, 144, 0.42)',
       }))
     );
 
@@ -259,19 +259,19 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
               : '1m';
 
   return (
-    <div className="bg-[#FFFDF9] border border-[#1E1B18]/15 rounded-2xl overflow-hidden shadow-[0_2px_10px_rgba(30,27,24,0.04)]">
+    <div className="bg-[#FCF9FD] border border-[#241E2B]/14 rounded-2xl overflow-hidden shadow-[0_2px_10px_rgba(36,30,43,0.04)]">
       {/* Chart Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-[#1E1B18]/12">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-[#241E2B]/12">
         <div className="flex items-center gap-3">
-          <span className="font-display text-sm font-semibold uppercase tracking-[0.06em] text-[#1E1B18]">
+          <span className="font-display text-sm font-semibold uppercase tracking-[0.06em] text-[#241E2B]">
             {trade.symbol} · {tfLabel} Intraday Replay
           </span>
           {currentCandle && (
-            <div className="hidden sm:flex items-center gap-3 text-xs font-mono text-[#544D4A] tabular-nums">
+            <div className="hidden sm:flex items-center gap-3 text-xs font-mono text-[#564E63] tabular-nums">
               <span>O {formatPrice(currentCandle.open, trade.assetClass, trade.symbol)}</span>
               <span>H {formatPrice(currentCandle.high, trade.assetClass, trade.symbol)}</span>
               <span>L {formatPrice(currentCandle.low, trade.assetClass, trade.symbol)}</span>
-              <span className="text-[#1E1B18] font-semibold">
+              <span className="text-[#241E2B] font-semibold">
                 C {formatPrice(currentCandle.close, trade.assetClass, trade.symbol)}
               </span>
             </div>
@@ -280,7 +280,7 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
 
         {/* Replay Controls */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 bg-[#FBEBF0] border border-[#1E1B18]/15 rounded-xl p-1">
+          <div className="flex items-center gap-1 bg-[#F1E9F6] border border-[#241E2B]/15 rounded-xl p-1">
             <button
               onClick={() => {
                 setIsPlaying(false);
@@ -288,7 +288,7 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
               }}
               aria-label="Step backward"
               title="Step Backward"
-              className="p-1.5 rounded-lg text-[#544D4A] hover:text-[#1E1B18] hover:bg-[#FFFDF9] cursor-pointer"
+              className="p-1.5 rounded-lg text-[#564E63] hover:text-[#241E2B] hover:bg-[#FCF9FD] cursor-pointer"
             >
               <SkipBack className="w-3.5 h-3.5" />
             </button>
@@ -296,7 +296,7 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
             <button
               onClick={handleTogglePlay}
               aria-label={isPlaying ? 'Pause replay' : 'Play replay'}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#EAE090] hover:bg-[#E1D476] border border-[#1E1B18] text-[#1E1B18] font-display text-xs font-semibold uppercase tracking-[0.04em] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FAF0D5] hover:bg-[#F3E3B6] border border-[#241E2B] text-[#241E2B] font-display text-xs font-semibold uppercase tracking-[0.04em] cursor-pointer"
             >
               {isPlaying ? (
                 <>
@@ -318,14 +318,14 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
               }}
               aria-label="Step forward"
               title="Step Forward"
-              className="p-1.5 rounded-lg text-[#544D4A] hover:text-[#1E1B18] hover:bg-[#FFFDF9] cursor-pointer"
+              className="p-1.5 rounded-lg text-[#564E63] hover:text-[#241E2B] hover:bg-[#FCF9FD] cursor-pointer"
             >
               <SkipForward className="w-3.5 h-3.5" />
             </button>
           </div>
 
           {/* Speed Multiplier */}
-          <div className="flex items-center gap-1 bg-[#FBEBF0] border border-[#1E1B18]/15 rounded-xl p-1">
+          <div className="flex items-center gap-1 bg-[#F1E9F6] border border-[#241E2B]/15 rounded-xl p-1">
             {([1, 2, 5] as const).map((mult) => (
               <button
                 key={mult}
@@ -333,8 +333,8 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
                 className={cn(
                   'px-2 py-1 text-xs font-mono font-medium rounded-lg cursor-pointer transition-colors',
                   speed === mult
-                    ? 'bg-[#FFFDF9] text-[#1E1B18] border border-[#1E1B18]/25 shadow-xs'
-                    : 'text-[#544D4A] hover:text-[#1E1B18] border border-transparent'
+                    ? 'bg-[#FCF9FD] text-[#241E2B] border border-[#241E2B]/25 shadow-xs'
+                    : 'text-[#564E63] hover:text-[#241E2B] border border-transparent'
                 )}
               >
                 {mult}x
@@ -348,7 +348,7 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
               setVisibleCount(candles.length);
             }}
             title="Show full trade"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-[0.04em] text-[#544D4A] hover:text-[#1E1B18] bg-[#FBEBF0] border border-[#1E1B18]/15 rounded-xl cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 font-display text-xs font-semibold uppercase tracking-[0.04em] text-[#564E63] hover:text-[#241E2B] bg-[#F1E9F6] border border-[#241E2B]/15 rounded-xl cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
             <span>Full</span>
@@ -360,8 +360,8 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
       <div ref={containerRef} className="w-full h-[290px] sm:h-[400px]" />
 
       {/* Scrub Timeline */}
-      <div className="px-5 py-2.5 border-t border-[#1E1B18]/12 bg-[#FAF4EE] flex items-center gap-4">
-        <span className="text-[11px] font-mono text-[#544D4A] tabular-nums whitespace-nowrap">
+      <div className="px-5 py-2.5 border-t border-[#241E2B]/12 bg-[#F6E7EC] flex items-center gap-4">
+        <span className="text-[11px] font-mono text-[#564E63] tabular-nums whitespace-nowrap">
           Bar {visibleCount} / {candles.length}
         </span>
         <input
@@ -374,11 +374,11 @@ export function TradeReplayChart({ trade }: TradeReplayChartProps) {
             setVisibleCount(Number(e.target.value));
           }}
           aria-label="Replay bar scrubber"
-          className="flex-1 accent-[#1E1B18] cursor-pointer"
+          className="flex-1 accent-[#241E2B] cursor-pointer"
         />
         <div className="hidden sm:flex items-center gap-3 text-[11px] font-medium">
           <span className="text-[#1D6B4B]">▲ Buy Fill</span>
-          <span className="text-[#B9443A]">▼ Sell Fill</span>
+          <span className="text-[#A93B4E]">▼ Sell Fill</span>
         </div>
       </div>
     </div>

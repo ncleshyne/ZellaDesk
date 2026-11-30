@@ -53,11 +53,11 @@ export function YearlyOverview({ trades, onInspectMonth }: YearlyOverviewProps) 
       {/* Header */}
       <div className="px-5 pt-5 pb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A]">
+          <div className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63]">
             Macro Summary
           </div>
           <div className="flex items-center gap-2.5 mt-0.5">
-            <h3 className="font-heading text-xl text-[#1E1B18] tracking-[0.01em]">
+            <h3 className="font-heading text-xl text-[#241E2B] tracking-[0.01em]">
               {overview.year} Performance Overview
             </h3>
             <div className="inline-flex items-center gap-0.5 ml-1">
@@ -68,7 +68,7 @@ export function YearlyOverview({ trades, onInspectMonth }: YearlyOverviewProps) 
                   setSelectedYear((y) => y - 1);
                   setSelectedMonth(null);
                 }}
-                className="p-1.5 rounded-lg text-[#544D4A] hover:text-[#1E1B18] hover:bg-[#FBEBF0] transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-[#564E63] hover:text-[#241E2B] hover:bg-[#F1E9F6] transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -79,7 +79,7 @@ export function YearlyOverview({ trades, onInspectMonth }: YearlyOverviewProps) 
                   setSelectedYear((y) => y + 1);
                   setSelectedMonth(null);
                 }}
-                className="p-1.5 rounded-lg text-[#544D4A] hover:text-[#1E1B18] hover:bg-[#FBEBF0] transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-[#564E63] hover:text-[#241E2B] hover:bg-[#F1E9F6] transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -87,15 +87,15 @@ export function YearlyOverview({ trades, onInspectMonth }: YearlyOverviewProps) 
           </div>
         </div>
 
-        <p className="text-xs text-[#544D4A]">
+        <p className="text-xs text-[#564E63]">
           A full-year view of consistency, activity and outcomes.
         </p>
       </div>
 
       {/* 4-Column Summary Strip (flat hairline dividers, single elevation) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 border-y border-[#1E1B18]/12 divide-y lg:divide-y-0 lg:divide-x divide-[#1E1B18]/12 bg-[#FAF4EE]/60">
+      <div className="grid grid-cols-2 lg:grid-cols-4 border-y border-[#241E2B]/12 divide-y lg:divide-y-0 lg:divide-x divide-[#241E2B]/12 bg-[#F6E7EC]/60">
         <div className="px-5 py-4">
-          <div className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A]">
+          <div className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63]">
             Yearly Net P&amp;L
           </div>
           <div
@@ -104,58 +104,58 @@ export function YearlyOverview({ trades, onInspectMonth }: YearlyOverviewProps) 
               overview.yearlyNetPnl > 0
                 ? 'text-[#1D6B4B]'
                 : overview.yearlyNetPnl < 0
-                  ? 'text-[#B9443A]'
-                  : 'text-[#1E1B18]'
+                  ? 'text-[#A93B4E]'
+                  : 'text-[#241E2B]'
             )}
           >
             {formatCurrency(overview.yearlyNetPnl, { signed: true })}
           </div>
         </div>
 
-        <div className="px-5 py-4 border-l border-[#1E1B18]/12 lg:border-l-0">
-          <div className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A]">
+        <div className="px-5 py-4 border-l border-[#241E2B]/12 lg:border-l-0">
+          <div className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63]">
             Total Trades
           </div>
-          <div className="font-mono text-xl sm:text-2xl font-bold text-[#1E1B18] tabular-nums mt-1.5">
+          <div className="font-mono text-xl sm:text-2xl font-bold text-[#241E2B] tabular-nums mt-1.5">
             {overview.totalTrades.toLocaleString('en-US')}
           </div>
-          <div className="text-xs text-[#544D4A] mt-0.5 font-mono tabular-nums">
+          <div className="text-xs text-[#564E63] mt-0.5 font-mono tabular-nums">
             {overview.activeMonths} Active {overview.activeMonths === 1 ? 'Month' : 'Months'}
           </div>
         </div>
 
         <div className="px-5 py-4">
-          <div className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A]">
+          <div className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63]">
             Win Rate
           </div>
-          <div className="font-mono text-xl sm:text-2xl font-bold text-[#1E1B18] tabular-nums mt-1.5">
+          <div className="font-mono text-xl sm:text-2xl font-bold text-[#241E2B] tabular-nums mt-1.5">
             {overview.totalTrades > 0 ? `${overview.winRate.toFixed(1)}%` : '0.0%'}
           </div>
-          <div className="text-xs text-[#544D4A] mt-0.5 font-mono tabular-nums">
+          <div className="text-xs text-[#564E63] mt-0.5 font-mono tabular-nums">
             {overview.wins}W · {overview.losses}L
           </div>
         </div>
 
-        <div className="px-5 py-4 border-l border-[#1E1B18]/12 lg:border-l-0">
-          <div className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A]">
+        <div className="px-5 py-4 border-l border-[#241E2B]/12 lg:border-l-0">
+          <div className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63]">
             Best Month
           </div>
           {overview.bestMonth ? (
             <>
-              <div className="font-display text-xl sm:text-2xl font-bold text-[#1E1B18] tracking-tight mt-1.5 truncate">
+              <div className="font-display text-xl sm:text-2xl font-bold text-[#241E2B] tracking-tight mt-1.5 truncate">
                 {overview.bestMonth.fullLabel}
               </div>
               <div
                 className={cn(
                   'font-mono text-xs font-semibold tabular-nums mt-0.5',
-                  overview.bestMonth.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                  overview.bestMonth.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
                 )}
               >
                 {formatCurrency(overview.bestMonth.netPnl, { signed: true })}
               </div>
             </>
           ) : (
-            <div className="font-display text-xl sm:text-2xl font-semibold text-[#8B827E] mt-1.5">
+            <div className="font-display text-xl sm:text-2xl font-semibold text-[#847B92] mt-1.5">
               —
             </div>
           )}
@@ -163,17 +163,17 @@ export function YearlyOverview({ trades, onInspectMonth }: YearlyOverviewProps) 
       </div>
 
       {/* 12-Month Trend Bar Strip */}
-      <div className="px-5 py-4 border-b border-[#1E1B18]/12">
+      <div className="px-5 py-4 border-b border-[#241E2B]/12">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <span className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A]">
+          <span className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63]">
             12-Month Trend
           </span>
-          <div className="flex items-center gap-2 text-xs text-[#544D4A]">
+          <div className="flex items-center gap-2 text-xs text-[#564E63]">
             {inspectedMonth && inspectedMonth.trades > 0 ? (
               <span className="font-mono tabular-nums">
-                <strong className="font-display text-[#1E1B18]">{inspectedMonth.fullLabel}</strong>
+                <strong className="font-display text-[#241E2B]">{inspectedMonth.fullLabel}</strong>
                 {' · '}
-                <span className={inspectedMonth.netPnl >= 0 ? 'text-[#1D6B4B] font-semibold' : 'text-[#B9443A] font-semibold'}>
+                <span className={inspectedMonth.netPnl >= 0 ? 'text-[#1D6B4B] font-semibold' : 'text-[#A93B4E] font-semibold'}>
                   {formatCurrency(inspectedMonth.netPnl, { signed: true })}
                 </span>
                 {' · '}
@@ -206,16 +206,16 @@ export function YearlyOverview({ trades, onInspectMonth }: YearlyOverviewProps) 
                 className={cn(
                   'rounded-xl px-2 py-2.5 flex flex-col items-center justify-between gap-2 transition-colors duration-150 cursor-pointer border',
                   isSelected
-                    ? 'bg-[#DCE1F2]/55 border-[#6E80B8]/55'
-                    : 'bg-transparent border-transparent hover:bg-[#FBEBF0]/70 hover:border-[#1E1B18]/10'
+                    ? 'bg-[#D9D8EA]/55 border-[#7E74AA]/55'
+                    : 'bg-transparent border-transparent hover:bg-[#F1E9F6]/70 hover:border-[#241E2B]/10'
                 )}
               >
-                <div className="h-12 w-full flex items-end justify-center pb-1 border-b border-[#1E1B18]/12">
+                <div className="h-12 w-full flex items-end justify-center pb-1 border-b border-[#241E2B]/12">
                   {hasActivity ? (
                     <div
                       className={cn(
                         'w-2.5 rounded-t-md transition-all duration-200',
-                        m.netPnl >= 0 ? 'bg-[#74B49B]' : 'bg-[#E88B7D]'
+                        m.netPnl >= 0 ? 'bg-[#76B59C]' : 'bg-[#D98290]'
                       )}
                       style={{ height: `${barHeightPx}px` }}
                     />
@@ -231,11 +231,11 @@ export function YearlyOverview({ trades, onInspectMonth }: YearlyOverviewProps) 
                       ? hasActivity && m.netPnl >= 0
                         ? 'text-[#1D6B4B]'
                         : hasActivity && m.netPnl < 0
-                          ? 'text-[#B9443A]'
-                          : 'text-[#1E1B18]'
+                          ? 'text-[#A93B4E]'
+                          : 'text-[#241E2B]'
                       : hasActivity
-                        ? 'text-[#1E1B18]'
-                        : 'text-[#8B827E]'
+                        ? 'text-[#241E2B]'
+                        : 'text-[#847B92]'
                   )}
                 >
                   {m.shortLabel}
@@ -250,7 +250,7 @@ export function YearlyOverview({ trades, onInspectMonth }: YearlyOverviewProps) 
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[760px]">
           <thead>
-            <tr className="border-b border-[#1E1B18]/12 bg-[#FAF4EE]/80 font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A]">
+            <tr className="border-b border-[#241E2B]/12 bg-[#F6E7EC]/80 font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63]">
               <th className="py-3 px-5">Month</th>
               <th className="py-3 px-4 text-right">Trades</th>
               <th className="py-3 px-4 text-right">Win %</th>
@@ -261,7 +261,7 @@ export function YearlyOverview({ trades, onInspectMonth }: YearlyOverviewProps) 
               <th className="py-3 px-5 text-right">P&amp;L</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#1E1B18]/10 text-xs">
+          <tbody className="divide-y divide-[#241E2B]/10 text-xs">
             {overview.months.map((m) => {
               const hasActivity = m.trades > 0;
               const isSelected = effectiveSelectedMonth === m.monthIndex;
@@ -273,39 +273,39 @@ export function YearlyOverview({ trades, onInspectMonth }: YearlyOverviewProps) 
                   className={cn(
                     'transition-colors cursor-pointer',
                     isSelected
-                      ? 'bg-[#DCE1F2]/35'
-                      : 'hover:bg-[#FBEBF0]/55'
+                      ? 'bg-[#D9D8EA]/35'
+                      : 'hover:bg-[#F1E9F6]/55'
                   )}
                 >
                   <td className="py-3.5 px-5">
                     <div
                       className={cn(
                         'font-display text-xs font-semibold tracking-[0.05em]',
-                        hasActivity ? 'text-[#1E1B18]' : 'text-[#544D4A]'
+                        hasActivity ? 'text-[#241E2B]' : 'text-[#564E63]'
                       )}
                     >
                       {m.fullLabel}
                     </div>
-                    <div className="font-mono text-[10px] text-[#8B827E] mt-0.5 tabular-nums">
+                    <div className="font-mono text-[10px] text-[#847B92] mt-0.5 tabular-nums">
                       {hasActivity
                         ? `${m.activeDays} active ${m.activeDays === 1 ? 'day' : 'days'} · ${m.wins}W / ${m.losses}L`
                         : 'NO ACTIVITY'}
                     </div>
                   </td>
 
-                  <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#1E1B18]">
+                  <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#241E2B]">
                     {hasActivity ? (
                       m.trades.toLocaleString('en-US')
                     ) : (
-                      <span className="text-[#8B827E]">—</span>
+                      <span className="text-[#847B92]">—</span>
                     )}
                   </td>
 
-                  <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#1E1B18]">
+                  <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[#241E2B]">
                     {hasActivity ? (
                       `${m.winRate.toFixed(1)}%`
                     ) : (
-                      <span className="text-[#8B827E]">—</span>
+                      <span className="text-[#847B92]">—</span>
                     )}
                   </td>
 
@@ -315,17 +315,17 @@ export function YearlyOverview({ trades, onInspectMonth }: YearlyOverviewProps) 
                         {formatCurrency(m.avgGain, { signed: true })}
                       </span>
                     ) : (
-                      <span className="text-[#8B827E]">—</span>
+                      <span className="text-[#847B92]">—</span>
                     )}
                   </td>
 
                   <td className="py-3.5 px-4 text-right font-mono tabular-nums">
                     {m.avgLoss !== null ? (
-                      <span className="text-[#B9443A] font-medium">
+                      <span className="text-[#A93B4E] font-medium">
                         {formatCurrency(m.avgLoss)}
                       </span>
                     ) : (
-                      <span className="text-[#8B827E]">—</span>
+                      <span className="text-[#847B92]">—</span>
                     )}
                   </td>
 
@@ -335,27 +335,27 @@ export function YearlyOverview({ trades, onInspectMonth }: YearlyOverviewProps) 
                         {formatCurrency(m.biggestGain, { signed: true })}
                       </span>
                     ) : (
-                      <span className="text-[#8B827E]">—</span>
+                      <span className="text-[#847B92]">—</span>
                     )}
                   </td>
 
                   <td className="py-3.5 px-4 text-right font-mono tabular-nums">
                     {m.biggestLoss !== null ? (
-                      <span className="text-[#B9443A] font-medium">
+                      <span className="text-[#A93B4E] font-medium">
                         {formatCurrency(m.biggestLoss)}
                       </span>
                     ) : (
-                      <span className="text-[#8B827E]">—</span>
+                      <span className="text-[#847B92]">—</span>
                     )}
                   </td>
 
                   <td className="py-3.5 px-5 text-right font-mono font-semibold tabular-nums">
                     {hasActivity ? (
-                      <span className={m.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'}>
+                      <span className={m.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'}>
                         {formatCurrency(m.netPnl, { signed: true })}
                       </span>
                     ) : (
-                      <span className="text-[#8B827E] font-normal">—</span>
+                      <span className="text-[#847B92] font-normal">—</span>
                     )}
                   </td>
                 </tr>

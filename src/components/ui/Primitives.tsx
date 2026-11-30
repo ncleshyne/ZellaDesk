@@ -11,7 +11,7 @@ export function SurfaceCard({
   return (
     <div
       className={cn(
-        'bg-[#FFFDF9] border border-[#1E1B18]/15 rounded-2xl',
+        'bg-[#FCF9FD] border border-[#241E2B]/14 rounded-2xl',
         className
       )}
     >
@@ -34,13 +34,13 @@ export function Button({
 }: ButtonProps) {
   const variants = {
     primary:
-      'bg-[#EAE090] hover:bg-[#E1D476] text-[#1E1B18] border border-[#1E1B18] font-semibold',
+      'bg-[#FAF0D5] hover:bg-[#F3E3B6] text-[#241E2B] border border-[#241E2B] font-semibold',
     secondary:
-      'bg-[#FFFDF9] hover:bg-[#F5E9EC] text-[#1E1B18] border border-[#1E1B18]/20',
+      'bg-[#FCF9FD] hover:bg-[#F6E7EC] text-[#241E2B] border border-[#241E2B]/20',
     ghost:
-      'bg-transparent hover:bg-[#1E1B18]/6 text-[#544D4A] hover:text-[#1E1B18] border border-transparent',
+      'bg-transparent hover:bg-[#241E2B]/6 text-[#564E63] hover:text-[#241E2B] border border-transparent',
     danger:
-      'bg-[#FCE0D8] hover:bg-[#F9CEC2] text-[#A8382F] border border-[#E89B8D]',
+      'bg-[#FDDEE4] hover:bg-[#F2C7D8] text-[#A93B4E] border border-[#DFADB6]',
   };
 
   const sizes = {
@@ -51,7 +51,7 @@ export function Button({
   return (
     <button
       className={cn(
-        'font-display inline-flex items-center justify-center gap-2 font-medium tracking-wide rounded-xl transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E1B18]',
+        'font-display inline-flex items-center justify-center gap-2 font-medium tracking-wide rounded-xl transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#241E2B]',
         variants[variant],
         sizes[size],
         className
@@ -82,12 +82,12 @@ export function SelectInput({
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className={cn(
-        'font-display bg-[#FFFDF9] border border-[#1E1B18]/20 text-[#1E1B18] text-xs font-medium tracking-wide rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1E1B18] cursor-pointer hover:border-[#1E1B18]/40 transition-colors',
+        'font-display bg-[#FCF9FD] border border-[#241E2B]/20 text-[#241E2B] text-xs font-medium tracking-wide rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#241E2B] cursor-pointer hover:border-[#241E2B]/40 transition-colors',
         className
       )}
     >
       {options.map((o) => (
-        <option key={o.value} value={o.value} className="bg-[#FFFDF9] text-[#1E1B18]">
+        <option key={o.value} value={o.value} className="bg-[#FCF9FD] text-[#241E2B]">
           {o.label}
         </option>
       ))}

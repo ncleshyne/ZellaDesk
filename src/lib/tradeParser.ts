@@ -957,10 +957,10 @@ function cleanNumber(val?: string): number {
 }
 
 function mt5TimeToIso(mt5Time: string): string {
-  // Converts "2026.11.16 12:26:29" -> "2026-11-16T12:26:29+02:00"
-  const [datePart, timePart] = mt5Time.split(' ');
+  // Converts "2026.11.16 12:26:29" or "2026/11/16 12:26:29" -> "2026-11-16T12:26:29+02:00"
+  const [datePart, timePart] = mt5Time.trim().split(/\s+/);
   if (!datePart || !timePart) return new Date().toISOString();
-  return `${datePart.replace(/\./g, '-')}T${timePart}+02:00`;
+  return `${datePart.replace(/[./]/g, '-')}T${timePart}+02:00`;
 }
 
 function inferAssetClass(symbol: string): NormalizedExecution['assetClass'] {

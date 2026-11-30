@@ -8,6 +8,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { convertExcelBufferToCsv } from '../lib/excelConverter';
 import {
   autoParseTradeFile,
   convertRoundTripTradesToTrades,
@@ -57,6 +58,7 @@ export function CsvImportModal({
 }: CsvImportModalProps) {
   const [csvText, setCsvText] = useState('');
   const [fileName, setFileName] = useState<string | null>(null);
+  const [convertedFromExcel, setConvertedFromExcel] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [defaultSetupTag, setDefaultSetupTag] = useState('');
   const [customSetupTag, setCustomSetupTag] = useState('');
@@ -98,11 +100,44 @@ export function CsvImportModal({
     setErrorMsg(null);
     setImportSummary(null);
     setFileName(file.name);
+
+    const isExcel = /\.(xlsx|xls)$/i.test(file.name);
+    if (isExcel) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const buffer = reader.result as ArrayBuffer;
+          const { csvText: converted } = convertExcelBufferToCsv(buffer);
+          setConvertedFromExcel(true);
+          setCsvText(converted);
+        } catch (err) {
+          setConvertedFromExcel(false);
+          setCsvText('');
+          setErrorMsg((err as Error).message || 'Unable to convert Excel workbook to CSV.');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      return;
+    }
+
+    setConvertedFromExcel(false);
     const reader = new FileReader();
     reader.onload = () => {
       setCsvText(String(reader.result || ''));
     };
     reader.readAsText(file);
+  };
+
+  const handleDownloadConvertedCsv = () => {
+    if (!csvText.trim()) return;
+    const baseName = (fileName || 'mt5_report').replace(/\.(xlsx|xls|csv)$/i, '');
+    const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${baseName}_converted.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -126,6 +161,7 @@ export function CsvImportModal({
   const handleLoadSampleMt5 = () => {
     setErrorMsg(null);
     setImportSummary(null);
+    setConvertedFromExcel(false);
     setFileName('mt5_tickmill_sample_report.csv');
     setCsvText(generateSampleMt5Csv());
   };
@@ -133,6 +169,7 @@ export function CsvImportModal({
   const handleLoadSampleMartingale = () => {
     setErrorMsg(null);
     setImportSummary(null);
+    setConvertedFromExcel(false);
     setGroupingMode('CYCLE');
     setFileName('mt5_martingale_basket_sample.csv');
     setCsvText(generateSampleMartingaleMt5Csv());
@@ -141,6 +178,7 @@ export function CsvImportModal({
   const handleLoadSampleStandard = () => {
     setErrorMsg(null);
     setImportSummary(null);
+    setConvertedFromExcel(false);
     setFileName('deltazero_standard_executions.csv');
     setCsvText(generateSampleStandardCsv());
   };
@@ -185,23 +223,23 @@ export function CsvImportModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-[#1E1B18]/35 backdrop-blur-xs" onClick={onClose} />
+      <div className="fixed inset-0 bg-[#241E2B]/35 backdrop-blur-xs" onClick={onClose} />
 
-      <div className="relative z-10 w-full max-w-4xl bg-[#FFFDF9] border border-[#1E1B18]/20 rounded-2xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
+      <div className="relative z-10 w-full max-w-4xl bg-[#FCF9FD] border border-[#241E2B]/20 rounded-2xl overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#1E1B18]/12 bg-[#FAF4EE]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#241E2B]/12 bg-[#F6E7EC]">
           <div>
-            <h2 className="font-heading text-xl tracking-[0.01em] text-[#1E1B18]">
+            <h2 className="font-heading text-xl tracking-[0.01em] text-[#241E2B]">
               Import Trades &amp; Executions
             </h2>
-            <p className="text-xs text-[#544D4A] mt-0.5">
-              Drop any MetaTrader 5 / Tickmill report or standard execution CSV — supports Martingale scale-in baskets and FIFO pairing.
+            <p className="text-xs text-[#564E63] mt-0.5">
+              Drop MT5 Excel reports (.xlsx / .xls) directly — auto-converted to CSV in-browser — or upload standard CSVs.
             </p>
           </div>
           <button
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 rounded-xl text-[#544D4A] hover:text-[#1E1B18] hover:bg-[#FBEBF0] cursor-pointer"
+            className="p-2 rounded-xl text-[#564E63] hover:text-[#241E2B] hover:bg-[#F1E9F6] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -213,11 +251,11 @@ export function CsvImportModal({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="ghost" size="sm" onClick={handleLoadSampleMt5}>
-                <FileSpreadsheet className="w-3.5 h-3.5 text-[#6E80B8]" />
+                <FileSpreadsheet className="w-3.5 h-3.5 text-[#7E74AA]" />
                 <span>Load Sample MT5 Report</span>
               </Button>
               <Button variant="ghost" size="sm" onClick={handleLoadSampleMartingale}>
-                <FileSpreadsheet className="w-3.5 h-3.5 text-[#945D14]" />
+                <FileSpreadsheet className="w-3.5 h-3.5 text-[#8C5A16]" />
                 <span>Load Martingale Sample</span>
               </Button>
               <Button variant="ghost" size="sm" onClick={handleLoadSampleStandard}>
@@ -243,34 +281,52 @@ export function CsvImportModal({
             className={cn(
               'border-2 border-dashed rounded-2xl p-6 text-center transition-colors',
               isDragging
-                ? 'border-[#1E1B18] bg-[#F4EDC0]/55'
-                : 'border-[#1E1B18]/25 bg-[#FBEBF0]/60'
+                ? 'border-[#241E2B] bg-[#FAF0D5]/55'
+                : 'border-[#241E2B]/25 bg-[#F1E9F6]/60'
             )}
           >
-            <Upload className="w-6 h-6 text-[#1E1B18] mx-auto mb-2" />
-            <p className="font-display text-sm font-semibold uppercase tracking-[0.04em] text-[#1E1B18]">
-              {fileName ? `Loaded: ${fileName}` : 'Drop broker .csv report here, or browse'}
+            <Upload className="w-6 h-6 text-[#241E2B] mx-auto mb-2" />
+            <p className="font-display text-sm font-semibold uppercase tracking-[0.04em] text-[#241E2B]">
+              {fileName
+                ? convertedFromExcel
+                  ? `Converted from Excel: ${fileName}`
+                  : `Loaded: ${fileName}`
+                : 'Drop MT5 .xlsx / .xls or .csv report here, or browse'}
             </p>
-            <p className="text-xs text-[#544D4A] mt-1">
-              Auto-detects MetaTrader 5 / Tickmill Deal Reports and Standard Execution CSVs
+            <p className="text-xs text-[#564E63] mt-1">
+              Automatically converts MT5 Excel (.xlsx / .xls) exports to CSV and parses Positions / Deals
             </p>
-            <label className="inline-block mt-3 px-4 py-1.5 bg-[#FFFDF9] hover:bg-[#EAE090] border border-[#1E1B18]/25 rounded-xl font-display text-xs font-semibold uppercase tracking-[0.06em] text-[#1E1B18] cursor-pointer transition-colors">
-              Choose CSV File
-              <input
-                type="file"
-                accept=".csv,text/csv"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) handleFile(f);
-                }}
-              />
-            </label>
+            <div className="flex flex-wrap items-center justify-center gap-2.5 mt-3">
+              <label className="inline-block px-4 py-1.5 bg-[#FCF9FD] hover:bg-[#FAF0D5] border border-[#241E2B]/25 rounded-xl font-display text-xs font-semibold uppercase tracking-[0.06em] text-[#241E2B] cursor-pointer transition-colors">
+                Choose XLSX / CSV File
+                <input
+                  type="file"
+                  accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) handleFile(f);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+              {convertedFromExcel && csvText.trim() && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleDownloadConvertedCsv}
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Converted CSV</span>
+                </Button>
+              )}
+            </div>
           </div>
 
           {/* Paste fallback */}
           <div>
-            <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A] mb-1.5">
+            <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63] mb-1.5">
               Or paste raw CSV / MT5 report content directly
             </label>
             <textarea
@@ -282,7 +338,7 @@ export function CsvImportModal({
                 setCsvText(e.target.value);
               }}
               placeholder="symbol,side,quantity,price,commission,executed_at,asset_class,setup_tag"
-              className="w-full bg-[#FBEBF0]/45 border border-[#1E1B18]/20 rounded-xl px-3 py-2 text-xs font-mono text-[#1E1B18] placeholder:text-[#8B827E] focus:outline-none focus:ring-2 focus:ring-[#1E1B18]"
+              className="w-full bg-[#F1E9F6]/45 border border-[#241E2B]/20 rounded-xl px-3 py-2 text-xs font-mono text-[#241E2B] placeholder:text-[#847B92] focus:outline-none focus:ring-2 focus:ring-[#241E2B]"
             />
           </div>
 
@@ -290,40 +346,40 @@ export function CsvImportModal({
           {parsedResult && (
             <div className="space-y-4">
               {parsedResult.parseError ? (
-                <div className="flex items-center gap-2.5 text-xs text-[#B9443A] bg-[#FCE0D8] border border-[#E8A598] rounded-xl px-4 py-3">
+                <div className="flex items-center gap-2.5 text-xs text-[#A93B4E] bg-[#FDDEE4] border border-[#DFADB6] rounded-xl px-4 py-3">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{parsedResult.parseError}</span>
                 </div>
               ) : (
                 <>
                   {/* 1. Auto-Detection Banner */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 bg-[#DCECE1] border border-[#94BEA3] rounded-xl px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 bg-[#DCEBE6] border border-[#9BC3B5] rounded-xl px-4 py-3">
                     <div className="flex items-center gap-2.5">
                       <CheckCircle2 className="w-4 h-4 text-[#1D6B4B] shrink-0" />
-                      <span className="font-display text-xs font-semibold uppercase tracking-[0.06em] text-[#1E1B18]">
+                      <span className="font-display text-xs font-semibold uppercase tracking-[0.06em] text-[#241E2B]">
                         {formatBannerLabel}
                       </span>
                     </div>
 
                     {/* Summary Bar */}
                     <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums">
-                      <span className="text-[#544D4A]">
-                        <strong className="text-[#1E1B18]">{parsedResult.executions.length}</strong>{' '}
+                      <span className="text-[#564E63]">
+                        <strong className="text-[#241E2B]">{parsedResult.executions.length}</strong>{' '}
                         Executions Found
                       </span>
-                      <span className="text-[#8B827E]">·</span>
-                      <span className="text-[#544D4A]">
-                        <strong className="text-[#1E1B18]">{parsedResult.trades.length}</strong>{' '}
+                      <span className="text-[#847B92]">·</span>
+                      <span className="text-[#564E63]">
+                        <strong className="text-[#241E2B]">{parsedResult.trades.length}</strong>{' '}
                         Completed Round-Trip Trades
                       </span>
-                      <span className="text-[#8B827E]">·</span>
-                      <span className="text-[#544D4A]">
+                      <span className="text-[#847B92]">·</span>
+                      <span className="text-[#564E63]">
                         Net P&amp;L Preview:{' '}
                         <strong
                           className={
                             parsedResult.netPnlPreview >= 0
                               ? 'text-[#1D6B4B]'
-                              : 'text-[#B9443A]'
+                              : 'text-[#A93B4E]'
                           }
                         >
                           {formatCurrency(parsedResult.netPnlPreview, { signed: true })}
@@ -333,27 +389,27 @@ export function CsvImportModal({
                   </div>
 
                   {/* Position Grouping Mode Toggle */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FAF4EE] border border-[#1E1B18]/15 rounded-xl px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F6E7EC] border border-[#241E2B]/15 rounded-xl px-4 py-3">
                     <div>
-                      <div className="font-display text-xs font-semibold uppercase tracking-[0.04em] text-[#1E1B18]">
+                      <div className="font-display text-xs font-semibold uppercase tracking-[0.04em] text-[#241E2B]">
                         Position Grouping Mode
                       </div>
-                      <div className="text-[11px] text-[#544D4A]">
+                      <div className="text-[11px] text-[#564E63]">
                         {groupingMode === 'FIFO'
                           ? 'Matches every closed broker position 1-to-1 with exact MT5 / FIFO totals.'
                           : 'Groups all Martingale / grid layers from flat (0) back to flat (0) into 1 unified trade.'}
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1 bg-[#FFFDF9] border border-[#1E1B18]/15 rounded-xl p-1">
+                    <div className="flex items-center gap-1 bg-[#FCF9FD] border border-[#241E2B]/15 rounded-xl p-1">
                       <button
                         type="button"
                         onClick={() => setGroupingMode('FIFO')}
                         className={cn(
                           'px-3 py-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.06em] rounded-lg transition-colors cursor-pointer whitespace-nowrap',
                           groupingMode === 'FIFO'
-                            ? 'bg-[#1E1B18] text-[#FFFDF9]'
-                            : 'text-[#544D4A] hover:text-[#1E1B18]'
+                            ? 'bg-[#241E2B] text-[#FCF9FD]'
+                            : 'text-[#564E63] hover:text-[#241E2B]'
                         )}
                       >
                         Per-Position / FIFO (Exact Match)
@@ -364,8 +420,8 @@ export function CsvImportModal({
                         className={cn(
                           'px-3 py-1.5 font-display text-[11px] font-semibold uppercase tracking-[0.06em] rounded-lg transition-colors cursor-pointer whitespace-nowrap',
                           groupingMode === 'CYCLE'
-                            ? 'bg-[#1E1B18] text-[#FFFDF9]'
-                            : 'text-[#544D4A] hover:text-[#1E1B18]'
+                            ? 'bg-[#241E2B] text-[#FCF9FD]'
+                            : 'text-[#564E63] hover:text-[#241E2B]'
                         )}
                       >
                         Martingale / Cycle (0 → Flat)
@@ -374,14 +430,14 @@ export function CsvImportModal({
                   </div>
 
                   {/* 3. Batch Tagging on Import */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FAF4EE] border border-[#1E1B18]/15 rounded-xl px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 bg-[#F6E7EC] border border-[#241E2B]/15 rounded-xl px-4 py-3">
                     <div className="flex items-center gap-2">
-                      <TagIcon className="w-3.5 h-3.5 text-[#1E1B18] shrink-0" />
+                      <TagIcon className="w-3.5 h-3.5 text-[#241E2B] shrink-0" />
                       <div>
-                        <div className="font-display text-xs font-semibold uppercase tracking-[0.04em] text-[#1E1B18]">
+                        <div className="font-display text-xs font-semibold uppercase tracking-[0.04em] text-[#241E2B]">
                           Batch Playbook / Setup Tag (for untagged trades)
                         </div>
-                        <div className="text-[11px] text-[#544D4A]">
+                        <div className="text-[11px] text-[#564E63]">
                           Applied automatically to any imported trade with an empty setupTag
                         </div>
                       </div>
@@ -404,7 +460,7 @@ export function CsvImportModal({
                           value={customSetupTag}
                           onChange={(e) => setCustomSetupTag(e.target.value)}
                           placeholder="Enter setup tag..."
-                          className="bg-[#FFFDF9] border border-[#1E1B18]/20 rounded-xl px-3 py-1.5 text-xs text-[#1E1B18] placeholder:text-[#8B827E] focus:outline-none focus:ring-2 focus:ring-[#1E1B18]"
+                          className="bg-[#FCF9FD] border border-[#241E2B]/20 rounded-xl px-3 py-1.5 text-xs text-[#241E2B] placeholder:text-[#847B92] focus:outline-none focus:ring-2 focus:ring-[#241E2B]"
                         />
                       )}
                     </div>
@@ -412,10 +468,10 @@ export function CsvImportModal({
 
                   {/* 2. Pre-Import Preview Table */}
                   {parsedResult.trades.length > 0 ? (
-                    <div className="border border-[#1E1B18]/15 rounded-xl overflow-hidden">
+                    <div className="border border-[#241E2B]/15 rounded-xl overflow-hidden">
                       <div className="overflow-x-auto">
                         <table className="w-full text-left text-xs">
-                          <thead className="bg-[#FBEBF0] font-display text-[11px] uppercase tracking-[0.06em] text-[#544D4A] border-b border-[#1E1B18]/12">
+                          <thead className="bg-[#F1E9F6] font-display text-[11px] uppercase tracking-[0.06em] text-[#564E63] border-b border-[#241E2B]/12">
                             <tr>
                               <th className="py-2.5 px-3 font-semibold">Symbol</th>
                               <th className="py-2.5 px-3 font-semibold">Side</th>
@@ -427,28 +483,28 @@ export function CsvImportModal({
                               <th className="py-2.5 px-3 font-semibold text-right">Net P&amp;L</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#1E1B18]/10 font-mono tabular-nums">
+                          <tbody className="divide-y divide-[#241E2B]/10 font-mono tabular-nums">
                             {parsedResult.trades.slice(0, 150).map((t, idx) => {
                               const resolvedSetup = t.setupTag || effectiveDefaultTag;
                               const commSwapTotal = t.commission - t.swap;
                               return (
                                 <tr
                                   key={`${t.symbol}_${t.entryTime}_${idx}`}
-                                  className="hover:bg-[#FBEBF0]/55"
+                                  className="hover:bg-[#F1E9F6]/55"
                                 >
                                   <td className="py-2.5 px-3">
                                     <div className="flex items-center gap-1.5">
-                                      <span className="font-display font-semibold text-[#1E1B18]">
+                                      <span className="font-display font-semibold text-[#241E2B]">
                                         {t.symbol}
                                       </span>
                                       {(t.entryLegsCount > 1 || t.exitLegsCount > 1) && (
-                                        <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-[#DCE1F2] border border-[#B4BEDE] text-[#1E1B18] whitespace-nowrap">
+                                        <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-[#D9D8EA] border border-[#B7B3D2] text-[#241E2B] whitespace-nowrap">
                                           {t.entryLegsCount} in · {t.exitLegsCount} out
                                         </span>
                                       )}
                                     </div>
                                     {resolvedSetup && (
-                                      <div className="font-sans text-[10px] text-[#544D4A] truncate max-w-[160px] mt-0.5">
+                                      <div className="font-sans text-[10px] text-[#564E63] truncate max-w-[160px] mt-0.5">
                                         {resolvedSetup}
                                       </div>
                                     )}
@@ -456,35 +512,35 @@ export function CsvImportModal({
                                   <td
                                     className={cn(
                                       'py-2.5 px-3 font-semibold',
-                                      t.side === 'LONG' ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                                      t.side === 'LONG' ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
                                     )}
                                   >
                                     {t.side}
                                   </td>
-                                  <td className="py-2.5 px-3 text-[11px] text-[#1E1B18] whitespace-nowrap">
+                                  <td className="py-2.5 px-3 text-[11px] text-[#241E2B] whitespace-nowrap">
                                     <div>{formatDateTimeShort(t.entryTime)}</div>
-                                    <div className="text-[#8B827E]">
+                                    <div className="text-[#847B92]">
                                       {formatDateTimeShort(t.exitTime)}
                                     </div>
                                   </td>
-                                  <td className="py-2.5 px-3 text-right text-[#1E1B18]">
+                                  <td className="py-2.5 px-3 text-right text-[#241E2B]">
                                     {t.quantity}
                                   </td>
-                                  <td className="py-2.5 px-3 text-right text-[#1E1B18]">
+                                  <td className="py-2.5 px-3 text-right text-[#241E2B]">
                                     {formatPrice(
                                       t.entryPrice,
                                       t.assetClass as AssetClass,
                                       t.symbol
                                     )}
                                   </td>
-                                  <td className="py-2.5 px-3 text-right text-[#1E1B18]">
+                                  <td className="py-2.5 px-3 text-right text-[#241E2B]">
                                     {formatPrice(
                                       t.exitPrice,
                                       t.assetClass as AssetClass,
                                       t.symbol
                                     )}
                                   </td>
-                                  <td className="py-2.5 px-3 text-right text-[#544D4A] whitespace-nowrap">
+                                  <td className="py-2.5 px-3 text-right text-[#564E63] whitespace-nowrap">
                                     <span>-{formatCurrency(t.commission)}</span>
                                     {t.swap !== 0 && (
                                       <span className="block text-[10px]">
@@ -499,7 +555,7 @@ export function CsvImportModal({
                                   <td
                                     className={cn(
                                       'py-2.5 px-3 text-right font-semibold whitespace-nowrap',
-                                      t.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                                      t.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
                                     )}
                                   >
                                     {formatCurrency(t.netPnl, { signed: true })}
@@ -511,13 +567,13 @@ export function CsvImportModal({
                         </table>
                       </div>
                       {parsedResult.trades.length > 150 && (
-                        <div className="px-4 py-2 bg-[#FAF4EE] border-t border-[#1E1B18]/12 text-[11px] font-mono text-[#544D4A]">
+                        <div className="px-4 py-2 bg-[#F6E7EC] border-t border-[#241E2B]/12 text-[11px] font-mono text-[#564E63]">
                           Showing first 150 of {parsedResult.trades.length} parsed trades — all {parsedResult.trades.length} will be imported.
                         </div>
                       )}
                     </div>
                   ) : (
-                    <div className="flex items-center gap-2 text-xs text-[#945D14] bg-[#F4EDC0] border border-[#D9CF84] rounded-xl px-3 py-2.5">
+                    <div className="flex items-center gap-2 text-xs text-[#8C5A16] bg-[#FAF0D5] border border-[#DFCF9F] rounded-xl px-3 py-2.5">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>
                         Found {parsedResult.executions.length} executions, but no closed round-trip trades matched yet.
@@ -530,12 +586,12 @@ export function CsvImportModal({
           )}
 
           {importSummary && (
-            <div className="flex items-center justify-between gap-3 text-xs bg-[#DCECE1] border border-[#94BEA3] text-[#1E1B18] rounded-xl px-4 py-3">
+            <div className="flex items-center justify-between gap-3 text-xs bg-[#DCEBE6] border border-[#9BC3B5] text-[#241E2B] rounded-xl px-4 py-3">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-[#1D6B4B] shrink-0" />
                 <span>
-                  Imported <strong className="font-mono text-[#1E1B18]">{importSummary.importedCount}</strong> new round-trip trades.{' '}
-                  <strong className="font-mono text-[#945D14]">{importSummary.skippedDuplicates}</strong> overlapping duplicate{' '}
+                  Imported <strong className="font-mono text-[#241E2B]">{importSummary.importedCount}</strong> new round-trip trades.{' '}
+                  <strong className="font-mono text-[#8C5A16]">{importSummary.skippedDuplicates}</strong> overlapping duplicate{' '}
                   {importSummary.skippedDuplicates === 1 ? 'trade was' : 'trades were'} skipped automatically.
                 </span>
               </div>
@@ -555,7 +611,7 @@ export function CsvImportModal({
           )}
 
           {errorMsg && (
-            <div className="flex items-center gap-2 text-xs text-[#B9443A] bg-[#FCE0D8] border border-[#E8A598] rounded-xl px-3 py-2">
+            <div className="flex items-center gap-2 text-xs text-[#A93B4E] bg-[#FDDEE4] border border-[#DFADB6] rounded-xl px-3 py-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -563,7 +619,7 @@ export function CsvImportModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[#1E1B18]/12 bg-[#FAF4EE]">
+        <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[#241E2B]/12 bg-[#F6E7EC]">
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>

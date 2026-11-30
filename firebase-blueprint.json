@@ -1,0 +1,380 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Private trading workspace root document anchoring ownership and initial sample-data seeding state without storing PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seeded": {
+          "type": "boolean",
+          "description": "Whether initial sample trades and playbooks have been initialized for this workspace."
+        },
+        "startingBalance": {
+          "type": "number",
+          "description": "User-configurable starting account equity balance in USD (defaults to 50000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded on workspace creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp recorded on workspace update."
+        }
+      },
+      "required": ["uid", "seeded", "createdAt", "updatedAt"]
+    },
+    "Trade": {
+      "title": "Trade",
+      "description": "Closed round-trip or Martingale-basket trade record owned by a single user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "symbol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "assetClass": {
+          "type": "string",
+          "enum": ["STOCK", "OPTIONS", "FUTURES", "FOREX", "COMMODITIES", "CRYPTO"]
+        },
+        "side": {
+          "type": "string",
+          "enum": ["LONG", "SHORT"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["WIN", "LOSS", "BREAKEVEN"]
+        },
+        "openTime": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "closeTime": {
+          "type": "string",
+          "format": "date-time",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "entryPrice": {
+          "type": "number"
+        },
+        "exitPrice": {
+          "type": "number"
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "commission": {
+          "type": "number"
+        },
+        "swap": {
+          "type": "number"
+        },
+        "grossPnl": {
+          "type": "number"
+        },
+        "netPnl": {
+          "type": "number"
+        },
+        "netRoi": {
+          "type": "number"
+        },
+        "initialRisk": {
+          "type": "number"
+        },
+        "rMultiple": {
+          "type": "number"
+        },
+        "holdDurationSec": {
+          "type": "number"
+        },
+        "playbookId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "setupTags": {
+          "type": "array"
+        },
+        "mistakeTags": {
+          "type": "array"
+        },
+        "rating": {
+          "type": "number"
+        },
+        "broker": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "isSample": {
+          "type": "boolean"
+        },
+        "executions": {
+          "type": "array"
+        },
+        "journal": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "symbol",
+        "assetClass",
+        "side",
+        "status",
+        "openTime",
+        "closeTime",
+        "entryPrice",
+        "exitPrice",
+        "quantity",
+        "commission",
+        "swap",
+        "grossPnl",
+        "netPnl",
+        "netRoi",
+        "initialRisk",
+        "rMultiple",
+        "holdDurationSec",
+        "playbookId",
+        "setupTags",
+        "mistakeTags",
+        "rating",
+        "broker",
+        "isSample",
+        "executions",
+        "journal",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Playbook": {
+      "title": "Playbook",
+      "description": "Trading strategy playbook with checklist rules.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "marketType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "timeframe": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "rules": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "description",
+        "marketType",
+        "timeframe",
+        "rules",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Tag": {
+      "title": "Tag",
+      "description": "Setup or mistake tag owned by a user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "type": {
+          "type": "string",
+          "enum": ["SETUP", "MISTAKE"]
+        },
+        "color": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "name", "type", "color", "createdAt", "updatedAt"]
+    },
+    "DailyJournal": {
+      "title": "DailyJournal",
+      "description": "Daily pre-market, execution review, and mood journal entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "preMarketPlan": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "executionReview": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "psychologicalState": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "mood": {
+          "type": "string",
+          "enum": ["FOCUSED", "CONFIDENT", "ANXIOUS", "TILTED", "DISCIPLINED"]
+        },
+        "screenshots": {
+          "type": "array"
+        },
+        "checklistCompleted": {
+          "type": "array"
+        },
+        "isSample": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "date",
+        "preMarketPlan",
+        "executionReview",
+        "psychologicalState",
+        "mood",
+        "screenshots",
+        "checklistCompleted",
+        "isSample",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "User workspace root document anchoring ownership and initial seeding status."
+    },
+    "/users/{userId}/trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/Trade" },
+      "description": "User's private closed trades and embedded Martingale execution legs."
+    },
+    "/users/{userId}/playbooks/{playbookId}": {
+      "schema": { "$ref": "#/entities/Playbook" },
+      "description": "User's private strategy playbooks and checklists."
+    },
+    "/users/{userId}/tags/{tagId}": {
+      "schema": { "$ref": "#/entities/Tag" },
+      "description": "User's private setup and mistake tags."
+    },
+    "/users/{userId}/dailyJournals/{dateId}": {
+      "schema": { "$ref": "#/entities/DailyJournal" },
+      "description": "User's private daily session journal notes."
+    }
+  }
+}

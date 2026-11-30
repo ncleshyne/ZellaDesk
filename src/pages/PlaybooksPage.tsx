@@ -85,10 +85,10 @@ export function PlaybooksPage({
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-heading text-xl tracking-[0.01em] text-[#1E1B18]">
+          <h2 className="font-heading text-xl tracking-[0.01em] text-[#241E2B]">
             Strategy Playbooks
           </h2>
-          <p className="text-xs text-[#544D4A] mt-0.5">
+          <p className="text-xs text-[#564E63] mt-0.5">
             Track setup expectancy, win rate, and rule adherence across your documented strategies.
           </p>
         </div>
@@ -102,11 +102,11 @@ export function PlaybooksPage({
       {/* Playbook Cards Grid */}
       {stats.length === 0 ? (
         <SurfaceCard className="p-12 text-center">
-          <BookOpen className="w-8 h-8 text-[#8B827E] mx-auto mb-3" />
-          <p className="font-display text-sm font-semibold uppercase tracking-[0.04em] text-[#1E1B18]">
+          <BookOpen className="w-8 h-8 text-[#847B92] mx-auto mb-3" />
+          <p className="font-display text-sm font-semibold uppercase tracking-[0.04em] text-[#241E2B]">
             No playbooks created yet
           </p>
-          <p className="text-xs text-[#544D4A] mt-1">
+          <p className="text-xs text-[#564E63] mt-1">
             Document your first setup and entry checklist to start tracking strategy edge.
           </p>
           <Button variant="primary" size="sm" className="mt-4" onClick={() => setModalOpen(true)}>
@@ -122,10 +122,10 @@ export function PlaybooksPage({
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h3 className="font-heading text-lg tracking-[0.01em] text-[#1E1B18]">
+                      <h3 className="font-heading text-lg tracking-[0.01em] text-[#241E2B]">
                         {playbook.name}
                       </h3>
-                      <div className="flex items-center gap-2 text-xs text-[#544D4A] mt-1">
+                      <div className="flex items-center gap-2 text-xs text-[#564E63] mt-1">
                         <span>{playbook.marketType}</span>
                         <span aria-hidden="true">·</span>
                         <span className="font-mono">{playbook.timeframe}</span>
@@ -138,33 +138,33 @@ export function PlaybooksPage({
                       <div
                         className={cn(
                           'text-base font-bold',
-                          netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                          netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
                         )}
                       >
                         {formatCurrency(netPnl, { signed: true })}
                       </div>
-                      <div className="text-[11px] text-[#544D4A]">
+                      <div className="text-[11px] text-[#564E63]">
                         {totalTrades} trades ({wins}W / {losses}L)
                       </div>
                     </div>
                   </div>
 
-                  <p className="text-xs text-[#544D4A] mt-3 leading-relaxed">
+                  <p className="text-xs text-[#564E63] mt-3 leading-relaxed">
                     {playbook.description}
                   </p>
 
                   {/* Metrics Grid */}
-                  <div className="grid grid-cols-4 gap-3 mt-4 pt-4 border-t border-[#1E1B18]/12 font-mono tabular-nums">
+                  <div className="grid grid-cols-4 gap-3 mt-4 pt-4 border-t border-[#241E2B]/12 font-mono tabular-nums">
                     <div>
-                      <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+                      <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#564E63] block">
                         Win Rate
                       </span>
-                      <span className="text-sm font-semibold text-[#1E1B18]">
+                      <span className="text-sm font-semibold text-[#241E2B]">
                         {winRate.toFixed(1)}%
                       </span>
                     </div>
                     <div>
-                      <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+                      <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#564E63] block">
                         Profit Factor
                       </span>
                       <span
@@ -173,34 +173,34 @@ export function PlaybooksPage({
                           profitFactor >= 1.5
                             ? 'text-[#1D6B4B]'
                             : profitFactor >= 1.0
-                              ? 'text-[#945D14]'
-                              : 'text-[#B9443A]'
+                              ? 'text-[#8C5A16]'
+                              : 'text-[#A93B4E]'
                         )}
                       >
                         {profitFactor.toFixed(2)}
                       </span>
                     </div>
                     <div>
-                      <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+                      <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#564E63] block">
                         Expectancy
                       </span>
                       <span
                         className={cn(
                           'text-sm font-semibold',
-                          expectancy >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                          expectancy >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
                         )}
                       >
                         {formatCurrency(expectancy, { signed: true })}
                       </span>
                     </div>
                     <div>
-                      <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#544D4A] block">
+                      <span className="font-display text-[10px] font-semibold uppercase tracking-[0.06em] text-[#564E63] block">
                         Avg R
                       </span>
                       <span
                         className={cn(
                           'text-sm font-semibold',
-                          avgR >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                          avgR >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
                         )}
                       >
                         {formatRMultiple(avgR)}
@@ -210,18 +210,18 @@ export function PlaybooksPage({
 
                   {/* Checklist Preview */}
                   {isExpanded && (
-                    <div className="mt-4 pt-4 border-t border-[#1E1B18]/12 space-y-2">
-                      <span className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A] block">
+                    <div className="mt-4 pt-4 border-t border-[#241E2B]/12 space-y-2">
+                      <span className="font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63] block">
                         Criteria Checklist
                       </span>
                       {playbook.rules.map((r) => (
                         <div
                           key={r.id}
-                          className="flex items-start gap-2.5 text-xs text-[#1E1B18] bg-[#FAF4EE] border border-[#1E1B18]/12 rounded-xl px-3 py-2"
+                          className="flex items-start gap-2.5 text-xs text-[#241E2B] bg-[#F6E7EC] border border-[#241E2B]/12 rounded-xl px-3 py-2"
                         >
                           <CheckSquare className="w-3.5 h-3.5 text-[#1D6B4B] shrink-0 mt-0.5" />
                           <span className="flex-1">{r.text}</span>
-                          <span className="font-mono text-[10px] text-[#544D4A] shrink-0">
+                          <span className="font-mono text-[10px] text-[#564E63] shrink-0">
                             {r.category}
                           </span>
                         </div>
@@ -231,18 +231,18 @@ export function PlaybooksPage({
                 </div>
 
                 {/* Card Actions */}
-                <div className="flex items-center justify-between mt-4 pt-3 border-t border-[#1E1B18]/12">
+                <div className="flex items-center justify-between mt-4 pt-3 border-t border-[#241E2B]/12">
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setExpandedId(isExpanded ? null : playbook.id)}
-                      className="font-display text-xs font-semibold uppercase tracking-[0.04em] text-[#544D4A] hover:text-[#1E1B18] cursor-pointer"
+                      className="font-display text-xs font-semibold uppercase tracking-[0.04em] text-[#564E63] hover:text-[#241E2B] cursor-pointer"
                     >
                       {isExpanded ? 'Hide Rules' : `View Rules (${playbook.rules.length})`}
                     </button>
-                    <span className="text-[#8B827E]">·</span>
+                    <span className="text-[#847B92]">·</span>
                     <button
                       onClick={() => onFilterByPlaybook(playbook.name)}
-                      className="font-display text-xs font-semibold uppercase tracking-[0.04em] text-[#1E1B18] underline decoration-[#EAE090] decoration-2 underline-offset-4 hover:decoration-[#1E1B18] cursor-pointer"
+                      className="font-display text-xs font-semibold uppercase tracking-[0.04em] text-[#241E2B] underline decoration-[#FAF0D5] decoration-2 underline-offset-4 hover:decoration-[#241E2B] cursor-pointer"
                     >
                       View Trades
                     </button>
@@ -251,7 +251,7 @@ export function PlaybooksPage({
                   <button
                     onClick={() => onDeletePlaybook(playbook.id)}
                     aria-label={`Delete ${playbook.name}`}
-                    className="p-1.5 rounded-xl text-[#8B827E] hover:text-[#B9443A] hover:bg-[#FCE0D8] transition-colors cursor-pointer"
+                    className="p-1.5 rounded-xl text-[#847B92] hover:text-[#A93B4E] hover:bg-[#FDDEE4] transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -266,21 +266,21 @@ export function PlaybooksPage({
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-[#1E1B18]/35 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#241E2B]/35 backdrop-blur-xs"
             onClick={() => setModalOpen(false)}
           />
           <form
             onSubmit={handleSubmit}
-            className="relative z-10 w-full max-w-xl bg-[#FFFDF9] border border-[#1E1B18]/20 rounded-2xl overflow-hidden shadow-2xl"
+            className="relative z-10 w-full max-w-xl bg-[#FCF9FD] border border-[#241E2B]/20 rounded-2xl overflow-hidden shadow-2xl"
           >
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#1E1B18]/12 bg-[#FAF4EE]">
-              <h3 className="font-heading text-lg tracking-[0.01em] text-[#1E1B18]">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#241E2B]/12 bg-[#F6E7EC]">
+              <h3 className="font-heading text-lg tracking-[0.01em] text-[#241E2B]">
                 Create Strategy Playbook
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-xl text-[#544D4A] hover:text-[#1E1B18] hover:bg-[#FBEBF0] cursor-pointer"
+                className="p-1.5 rounded-xl text-[#564E63] hover:text-[#241E2B] hover:bg-[#F1E9F6] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -288,7 +288,7 @@ export function PlaybooksPage({
 
             <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
               <div>
-                <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A] mb-1">
+                <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63] mb-1">
                   Playbook Name
                 </label>
                 <input
@@ -297,37 +297,37 @@ export function PlaybooksPage({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g., First Pullback Continuation"
-                  className="w-full bg-[#FBEBF0]/45 border border-[#1E1B18]/20 rounded-xl px-3 py-2 text-xs text-[#1E1B18] placeholder:text-[#8B827E] focus:outline-none focus:ring-2 focus:ring-[#1E1B18]"
+                  className="w-full bg-[#F1E9F6]/45 border border-[#241E2B]/20 rounded-xl px-3 py-2 text-xs text-[#241E2B] placeholder:text-[#847B92] focus:outline-none focus:ring-2 focus:ring-[#241E2B]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A] mb-1">
+                  <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63] mb-1">
                     Market Focus
                   </label>
                   <input
                     type="text"
                     value={marketType}
                     onChange={(e) => setMarketType(e.target.value)}
-                    className="w-full bg-[#FBEBF0]/45 border border-[#1E1B18]/20 rounded-xl px-3 py-2 text-xs text-[#1E1B18] focus:outline-none focus:ring-2 focus:ring-[#1E1B18]"
+                    className="w-full bg-[#F1E9F6]/45 border border-[#241E2B]/20 rounded-xl px-3 py-2 text-xs text-[#241E2B] focus:outline-none focus:ring-2 focus:ring-[#241E2B]"
                   />
                 </div>
                 <div>
-                  <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A] mb-1">
+                  <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63] mb-1">
                     Primary Timeframe
                   </label>
                   <input
                     type="text"
                     value={timeframe}
                     onChange={(e) => setTimeframe(e.target.value)}
-                    className="w-full bg-[#FBEBF0]/45 border border-[#1E1B18]/20 rounded-xl px-3 py-2 text-xs text-[#1E1B18] focus:outline-none focus:ring-2 focus:ring-[#1E1B18]"
+                    className="w-full bg-[#F1E9F6]/45 border border-[#241E2B]/20 rounded-xl px-3 py-2 text-xs text-[#241E2B] focus:outline-none focus:ring-2 focus:ring-[#241E2B]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A] mb-1">
+                <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63] mb-1">
                   Setup Thesis &amp; Context
                 </label>
                 <textarea
@@ -335,13 +335,13 @@ export function PlaybooksPage({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Describe market conditions where this setup has the highest expectancy..."
-                  className="w-full bg-[#FBEBF0]/45 border border-[#1E1B18]/20 rounded-xl px-3 py-2 text-xs text-[#1E1B18] placeholder:text-[#8B827E] focus:outline-none focus:ring-2 focus:ring-[#1E1B18]"
+                  className="w-full bg-[#F1E9F6]/45 border border-[#241E2B]/20 rounded-xl px-3 py-2 text-xs text-[#241E2B] placeholder:text-[#847B92] focus:outline-none focus:ring-2 focus:ring-[#241E2B]"
                 />
               </div>
 
               {/* Checklist Builder */}
               <div className="space-y-2">
-                <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A]">
+                <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63]">
                   Entry / Risk / Exit Criteria
                 </label>
 
@@ -349,14 +349,14 @@ export function PlaybooksPage({
                   {rules.map((r) => (
                     <div
                       key={r.id}
-                      className="flex items-center justify-between gap-2 bg-[#FAF4EE] border border-[#1E1B18]/12 rounded-xl px-3 py-2 text-xs"
+                      className="flex items-center justify-between gap-2 bg-[#F6E7EC] border border-[#241E2B]/12 rounded-xl px-3 py-2 text-xs"
                     >
-                      <span className="text-[#1E1B18] flex-1">{r.text}</span>
-                      <span className="font-mono text-[10px] font-semibold text-[#544D4A]">{r.category}</span>
+                      <span className="text-[#241E2B] flex-1">{r.text}</span>
+                      <span className="font-mono text-[10px] font-semibold text-[#564E63]">{r.category}</span>
                       <button
                         type="button"
                         onClick={() => setRules((prev) => prev.filter((x) => x.id !== r.id))}
-                        className="text-[#8B827E] hover:text-[#B9443A] cursor-pointer"
+                        className="text-[#847B92] hover:text-[#A93B4E] cursor-pointer"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -370,7 +370,7 @@ export function PlaybooksPage({
                     value={newRuleText}
                     onChange={(e) => setNewRuleText(e.target.value)}
                     placeholder="Add checklist rule..."
-                    className="flex-1 bg-[#FBEBF0]/45 border border-[#1E1B18]/20 rounded-xl px-3 py-1.5 text-xs text-[#1E1B18] placeholder:text-[#8B827E] focus:outline-none focus:ring-2 focus:ring-[#1E1B18]"
+                    className="flex-1 bg-[#F1E9F6]/45 border border-[#241E2B]/20 rounded-xl px-3 py-1.5 text-xs text-[#241E2B] placeholder:text-[#847B92] focus:outline-none focus:ring-2 focus:ring-[#241E2B]"
                   />
                   <SelectInput
                     ariaLabel="Rule Category"
@@ -389,7 +389,7 @@ export function PlaybooksPage({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[#1E1B18]/12 bg-[#FAF4EE]">
+            <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[#241E2B]/12 bg-[#F6E7EC]">
               <Button type="button" variant="ghost" onClick={() => setModalOpen(false)}>
                 Cancel
               </Button>

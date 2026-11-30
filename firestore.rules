@@ -1,0 +1,362 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Hardened Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidShortStringList(arr, maxItems, maxItemLen) {
+      return arr is list
+        && arr.size() <= maxItems
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= maxItemLen));
+    }
+
+    function isValidScreenshotList(arr) {
+      return arr is list
+        && arr.size() <= 5
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 250000));
+    }
+
+    function hasWorkspace(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll(['uid', 'seeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'seeded', 'startingBalance', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.seeded is bool
+        && (!('startingBalance' in data) || (data.startingBalance is number && data.startingBalance >= 0 && data.startingBalance <= 1000000000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMood(mood) {
+      return mood in ['FOCUSED', 'CONFIDENT', 'ANXIOUS', 'TILTED', 'DISCIPLINED'];
+    }
+
+    function isValidTradeJournal(j) {
+      return j == null || (
+        j is map
+        && j.keys().hasAll([
+          'id', 'tradeId', 'date', 'preMarketPlan', 'executionReview',
+          'psychologicalState', 'mood', 'screenshots', 'checklistCompleted', 'updatedAt'
+        ])
+        && j.keys().hasOnly([
+          'id', 'tradeId', 'date', 'preMarketPlan', 'executionReview',
+          'psychologicalState', 'mood', 'screenshots', 'checklistCompleted', 'updatedAt'
+        ])
+        && isValidId(j.id)
+        && (j.tradeId == null || isValidId(j.tradeId))
+        && isValidStr(j.date, 10, 10)
+        && j.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidStr(j.preMarketPlan, 0, 10000)
+        && isValidStr(j.executionReview, 0, 10000)
+        && isValidStr(j.psychologicalState, 0, 10000)
+        && isValidMood(j.mood)
+        && isValidScreenshotList(j.screenshots)
+        && isValidShortStringList(j.checklistCompleted, 50, 128)
+        && isValidStr(j.updatedAt, 1, 64)
+      );
+    }
+
+    function isValidTrade(data, userId, tradeId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'symbol', 'assetClass', 'side', 'status',
+          'openTime', 'closeTime', 'entryPrice', 'exitPrice', 'quantity',
+          'commission', 'swap', 'grossPnl', 'netPnl', 'netRoi',
+          'initialRisk', 'rMultiple', 'holdDurationSec', 'playbookId',
+          'setupTags', 'mistakeTags', 'rating', 'broker', 'isSample',
+          'executions', 'journal', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'symbol', 'assetClass', 'side', 'status',
+          'openTime', 'closeTime', 'entryPrice', 'exitPrice', 'quantity',
+          'commission', 'swap', 'grossPnl', 'netPnl', 'netRoi',
+          'initialRisk', 'rMultiple', 'holdDurationSec', 'playbookId',
+          'setupTags', 'mistakeTags', 'rating', 'broker', 'isSample',
+          'executions', 'journal', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == tradeId
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidStr(data.symbol, 1, 32)
+        && data.assetClass in ['STOCK', 'OPTIONS', 'FUTURES', 'FOREX', 'COMMODITIES', 'CRYPTO']
+        && data.side in ['LONG', 'SHORT']
+        && data.status in ['WIN', 'LOSS', 'BREAKEVEN']
+        && isValidStr(data.openTime, 1, 64)
+        && isValidStr(data.closeTime, 1, 64)
+        && data.entryPrice is number
+        && data.exitPrice is number
+        && data.quantity is number
+        && data.commission is number
+        && data.swap is number
+        && data.grossPnl is number
+        && data.netPnl is number
+        && data.netRoi is number
+        && data.initialRisk is number
+        && data.rMultiple is number
+        && data.holdDurationSec is number
+        && (data.playbookId == null || isValidId(data.playbookId))
+        && isValidShortStringList(data.setupTags, 20, 64)
+        && isValidShortStringList(data.mistakeTags, 20, 64)
+        && data.rating is number
+        && data.rating >= 0 && data.rating <= 5
+        && isValidStr(data.broker, 1, 64)
+        && data.isSample is bool
+        && data.executions is list
+        && data.executions.size() <= 500
+        && (data.executions.size() == 0 || data.executions[0] is map)
+        && isValidTradeJournal(data.journal)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlaybook(data, userId, playbookId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'description', 'marketType',
+          'timeframe', 'rules', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'description', 'marketType',
+          'timeframe', 'rules', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == playbookId
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidStr(data.name, 1, 100)
+        && isValidStr(data.description, 0, 1000)
+        && isValidStr(data.marketType, 1, 80)
+        && isValidStr(data.timeframe, 1, 64)
+        && data.rules is list
+        && data.rules.size() <= 50
+        && (data.rules.size() == 0 || data.rules[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTag(data, userId, tagId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'type', 'color', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'type', 'color', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == tagId
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidStr(data.name, 1, 64)
+        && data.type in ['SETUP', 'MISTAKE']
+        && isValidStr(data.color, 1, 32)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyJournal(data, userId, dateId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'date', 'preMarketPlan', 'executionReview',
+          'psychologicalState', 'mood', 'screenshots', 'checklistCompleted',
+          'isSample', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'date', 'preMarketPlan', 'executionReview',
+          'psychologicalState', 'mood', 'screenshots', 'checklistCompleted',
+          'isSample', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == dateId
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidStr(data.date, 10, 10)
+        && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidStr(data.preMarketPlan, 0, 10000)
+        && isValidStr(data.executionReview, 0, 10000)
+        && isValidStr(data.psychologicalState, 0, 10000)
+        && isValidMood(data.mood)
+        && isValidScreenshotList(data.screenshots)
+        && isValidShortStringList(data.checklistCompleted, 50, 128)
+        && data.isSample is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['startingBalance', 'updatedAt'])
+        );
+      allow delete: if false;
+
+      match /trades/{tradeId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(tradeId) && hasWorkspace(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(tradeId)
+          && isValidTrade(incoming(), userId, tradeId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasWorkspace(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(tradeId)
+          && isValidTrade(incoming(), userId, tradeId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().symbol == existing().symbol
+          && incoming().assetClass == existing().assetClass
+          && incoming().side == existing().side
+          && incoming().broker == existing().broker
+          && incoming().isSample == existing().isSample
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Journal / Tagging update
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'playbookId', 'setupTags', 'mistakeTags', 'rating', 'journal', 'updatedAt'
+            ]) ||
+            // Action: Merge Martingale trades
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'openTime', 'closeTime', 'entryPrice', 'exitPrice', 'quantity',
+              'commission', 'swap', 'grossPnl', 'netPnl', 'netRoi', 'initialRisk',
+              'rMultiple', 'holdDurationSec', 'playbookId', 'setupTags', 'mistakeTags',
+              'rating', 'executions', 'journal', 'updatedAt'
+            ])
+          )
+          && hasWorkspace(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(tradeId) && hasWorkspace(userId);
+      }
+
+      match /playbooks/{playbookId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(playbookId) && hasWorkspace(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(playbookId)
+          && isValidPlaybook(incoming(), userId, playbookId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasWorkspace(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(playbookId)
+          && isValidPlaybook(incoming(), userId, playbookId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'description', 'marketType', 'timeframe', 'rules', 'updatedAt'
+          ])
+          && hasWorkspace(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(playbookId) && hasWorkspace(userId);
+      }
+
+      match /tags/{tagId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(tagId) && hasWorkspace(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(tagId)
+          && isValidTag(incoming(), userId, tagId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasWorkspace(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(tagId)
+          && isValidTag(incoming(), userId, tagId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'color', 'updatedAt'])
+          && hasWorkspace(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(tagId) && hasWorkspace(userId);
+      }
+
+      match /dailyJournals/{dateId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(dateId) && hasWorkspace(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(dateId)
+          && isValidDailyJournal(incoming(), userId, dateId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasWorkspace(userId);
+        allow update: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(dateId)
+          && isValidDailyJournal(incoming(), userId, dateId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().date == existing().date
+          && incoming().isSample == existing().isSample
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'preMarketPlan', 'executionReview', 'psychologicalState',
+            'mood', 'screenshots', 'checklistCompleted', 'updatedAt'
+          ])
+          && hasWorkspace(userId);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(dateId) && hasWorkspace(userId);
+      }
+    }
+  }
+}

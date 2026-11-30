@@ -63,6 +63,7 @@ export interface Trade {
   mistakeTags: string[];
   rating: number;
   broker: string;
+  isSample?: boolean;
   executions: Execution[];
   journal: JournalEntry | null;
 }

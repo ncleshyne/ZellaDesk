@@ -2,31 +2,35 @@
 
 @layer base {
   :root {
-    --bg-canvas: #FBEBF0;
-    --bg-surface: #FFFDF9;
-    --bg-surface-elevated: #F5ECE9;
-    --border-subtle: rgba(30, 27, 24, 0.14);
-    --accent-yellow: #EAE090;
-    --accent-periwinkle: #C4CBE4;
-    --profit-sage: #74B49B;
-    --loss-peach: #E88B7D;
-    --font-heading: 'Abril Fatface', Georgia, serif;
-    --font-brand: 'Abril Fatface', Georgia, serif;
-    --font-display: 'Lato', system-ui, -apple-system, sans-serif;
-    --font-body: 'Lato', system-ui, -apple-system, sans-serif;
-    --font-mono: 'Lato', system-ui, -apple-system, sans-serif;
+    --bg-canvas: #F1E9F6;
+    --bg-surface: #FCF9FD;
+    --bg-surface-elevated: #E6E4F1;
+    --bg-rose: #F6E7EC;
+    --border-subtle: rgba(36, 30, 43, 0.14);
+    --accent-cream: #FAF0D5;
+    --accent-periwinkle: #D9D8EA;
+    --accent-lilac: #CEC1DB;
+    --accent-sky: #D0DAE4;
+    --accent-blush: #FDDEE4;
+    --profit-sage: #76B59C;
+    --loss-rose: #D98290;
+    --font-heading: 'Nunito', system-ui, -apple-system, sans-serif;
+    --font-brand: 'Nunito', system-ui, -apple-system, sans-serif;
+    --font-display: 'PT Sans', system-ui, -apple-system, sans-serif;
+    --font-body: 'PT Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'PT Sans', system-ui, -apple-system, sans-serif;
   }
 
   body {
     font-family: var(--font-body);
     background-color: var(--bg-canvas);
-    color: #1E1B18;
+    color: #241E2B;
     letter-spacing: 0.01em;
   }
 
   h1, h2, h3, h4, .font-brand, .font-heading {
     font-family: var(--font-heading);
-    font-weight: 400;
+    font-weight: 800;
   }
 
   .font-display {
@@ -42,21 +46,21 @@
   }
 }
 
-/* Custom soft pastel scrollbars */
+/* Custom soft lavender-rose scrollbars */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #FBEBF0;
+  background: #F1E9F6;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #D8C2CA;
+  background: #CEC1DB;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #BFA3AE;
+  background: #B4A4C6;
 }

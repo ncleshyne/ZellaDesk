@@ -11,6 +11,7 @@ import { YearlyOverview } from '../components/YearlyOverview';
 
 interface DashboardPageProps {
   trades: Trade[];
+  startingBalance?: number;
   filters: DashboardFilters;
   onFiltersChange: (next: DashboardFilters) => void;
   symbols: string[];
@@ -20,6 +21,7 @@ interface DashboardPageProps {
 
 export function DashboardPage({
   trades,
+  startingBalance = 50000,
   filters,
   onFiltersChange,
   symbols,
@@ -46,8 +48,8 @@ export function DashboardPage({
   );
 
   const metrics = useMemo(
-    () => computeDashboardMetrics(filteredTrades),
-    [filteredTrades]
+    () => computeDashboardMetrics(filteredTrades, startingBalance),
+    [filteredTrades, startingBalance]
   );
 
   const drawerTrades = useMemo(() => {

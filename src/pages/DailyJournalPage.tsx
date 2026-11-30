@@ -89,13 +89,13 @@ export function DailyJournalPage({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       {/* Left Date List */}
       <SurfaceCard className="lg:col-span-4 overflow-hidden">
-        <div className="px-4 py-3.5 border-b border-[#1E1B18]/12">
-          <h3 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
+        <div className="px-4 py-3.5 border-b border-[#241E2B]/12">
+          <h3 className="font-heading text-base tracking-[0.01em] text-[#241E2B]">
             Trading Sessions
           </h3>
-          <p className="text-xs text-[#544D4A] mt-0.5">Select a date to review &amp; journal</p>
+          <p className="text-xs text-[#564E63] mt-0.5">Select a date to review &amp; journal</p>
         </div>
-        <div className="max-h-[640px] overflow-y-auto divide-y divide-[#1E1B18]/10">
+        <div className="max-h-[640px] overflow-y-auto divide-y divide-[#241E2B]/10">
           {sessionDates.map((date) => {
             const list = trades.filter((t) => toDateKey(t.closeTime) === date);
             const pnl = list.reduce((a, t) => a + t.netPnl, 0);
@@ -111,19 +111,19 @@ export function DailyJournalPage({
                 onClick={() => setSelectedDate(date)}
                 className={cn(
                   'w-full flex items-center justify-between px-4 py-3 text-left transition-colors cursor-pointer',
-                  active ? 'bg-[#DCE1F2]/75' : 'hover:bg-[#FBEBF0]/55'
+                  active ? 'bg-[#D9D8EA]/75' : 'hover:bg-[#F1E9F6]/55'
                 )}
               >
                 <div>
-                  <div className="text-xs font-semibold text-[#1E1B18]">{dLabel}</div>
-                  <div className="text-[11px] font-mono text-[#544D4A] tabular-nums mt-0.5">
+                  <div className="text-xs font-semibold text-[#241E2B]">{dLabel}</div>
+                  <div className="text-[11px] font-mono text-[#564E63] tabular-nums mt-0.5">
                     {list.length} {list.length === 1 ? 'trade' : 'trades'}
                   </div>
                 </div>
                 <div
                   className={cn(
                     'font-mono text-xs font-semibold tabular-nums',
-                    pnl > 0 ? 'text-[#1D6B4B]' : pnl < 0 ? 'text-[#B9443A]' : 'text-[#8B827E]'
+                    pnl > 0 ? 'text-[#1D6B4B]' : pnl < 0 ? 'text-[#A93B4E]' : 'text-[#847B92]'
                   )}
                 >
                   {list.length > 0 ? formatCurrency(pnl, { signed: true }) : 'No trades'}
@@ -137,9 +137,9 @@ export function DailyJournalPage({
       {/* Right Daily Journal Editor + Day Trades */}
       <div className="lg:col-span-8 space-y-5">
         <SurfaceCard className="p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#1E1B18]/12">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#241E2B]/12">
             <div>
-              <h3 className="font-heading text-lg tracking-[0.01em] text-[#1E1B18]">
+              <h3 className="font-heading text-lg tracking-[0.01em] text-[#241E2B]">
                 {new Date(`${selectedDate}T12:00:00`).toLocaleDateString('en-US', {
                   weekday: 'long',
                   month: 'long',
@@ -148,11 +148,11 @@ export function DailyJournalPage({
                 })}
               </h3>
               <div className="flex items-center gap-2 text-xs font-mono tabular-nums mt-1">
-                <span className={dayPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'}>
+                <span className={dayPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'}>
                   {formatCurrency(dayPnl, { signed: true })}
                 </span>
-                <span className="text-[#8B827E]">·</span>
-                <span className="text-[#544D4A]">
+                <span className="text-[#847B92]">·</span>
+                <span className="text-[#564E63]">
                   {wins}W / {dayTrades.length - wins}L ({dayTrades.length} trades)
                 </span>
               </div>
@@ -174,7 +174,7 @@ export function DailyJournalPage({
 
           <div className="space-y-3">
             <div>
-              <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A] mb-1">
+              <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63] mb-1">
                 Pre-Market Game Plan
               </label>
               <textarea
@@ -182,12 +182,12 @@ export function DailyJournalPage({
                 value={preMarketPlan}
                 onChange={(e) => setPreMarketPlan(e.target.value)}
                 placeholder="Macro catalysts, index levels, A+ tickers on watch..."
-                className="w-full bg-[#FBEBF0]/45 border border-[#1E1B18]/20 rounded-xl px-3 py-2 text-xs text-[#1E1B18] placeholder:text-[#8B827E] focus:outline-none focus:ring-2 focus:ring-[#1E1B18]"
+                className="w-full bg-[#F1E9F6]/45 border border-[#241E2B]/20 rounded-xl px-3 py-2 text-xs text-[#241E2B] placeholder:text-[#847B92] focus:outline-none focus:ring-2 focus:ring-[#241E2B]"
               />
             </div>
 
             <div>
-              <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A] mb-1">
+              <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63] mb-1">
                 End-of-Day Session Review
               </label>
               <textarea
@@ -195,12 +195,12 @@ export function DailyJournalPage({
                 value={executionReview}
                 onChange={(e) => setExecutionReview(e.target.value)}
                 placeholder="What worked well today? Where did execution deviate from your rules?"
-                className="w-full bg-[#FBEBF0]/45 border border-[#1E1B18]/20 rounded-xl px-3 py-2 text-xs text-[#1E1B18] placeholder:text-[#8B827E] focus:outline-none focus:ring-2 focus:ring-[#1E1B18]"
+                className="w-full bg-[#F1E9F6]/45 border border-[#241E2B]/20 rounded-xl px-3 py-2 text-xs text-[#241E2B] placeholder:text-[#847B92] focus:outline-none focus:ring-2 focus:ring-[#241E2B]"
               />
             </div>
 
             <div>
-              <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#544D4A] mb-1">
+              <label className="block font-display text-[11px] font-semibold uppercase tracking-[0.08em] text-[#564E63] mb-1">
                 Psychological &amp; Risk Discipline
               </label>
               <textarea
@@ -208,7 +208,7 @@ export function DailyJournalPage({
                 value={psychologicalState}
                 onChange={(e) => setPsychologicalState(e.target.value)}
                 placeholder="Energy level, emotional state, adherence to daily max loss..."
-                className="w-full bg-[#FBEBF0]/45 border border-[#1E1B18]/20 rounded-xl px-3 py-2 text-xs text-[#1E1B18] placeholder:text-[#8B827E] focus:outline-none focus:ring-2 focus:ring-[#1E1B18]"
+                className="w-full bg-[#F1E9F6]/45 border border-[#241E2B]/20 rounded-xl px-3 py-2 text-xs text-[#241E2B] placeholder:text-[#847B92] focus:outline-none focus:ring-2 focus:ring-[#241E2B]"
               />
             </div>
           </div>
@@ -216,57 +216,57 @@ export function DailyJournalPage({
 
         {/* Session Executions */}
         <SurfaceCard className="overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-[#1E1B18]/12">
-            <h4 className="font-heading text-base tracking-[0.01em] text-[#1E1B18]">
+          <div className="px-5 py-3.5 border-b border-[#241E2B]/12">
+            <h4 className="font-heading text-base tracking-[0.01em] text-[#241E2B]">
               Trades Executed ({dayTrades.length})
             </h4>
           </div>
           {dayTrades.length === 0 ? (
-            <div className="p-8 text-center text-xs text-[#8B827E]">
+            <div className="p-8 text-center text-xs text-[#847B92]">
               No trades recorded for {selectedDate}.
             </div>
           ) : (
-            <div className="divide-y divide-[#1E1B18]/10">
+            <div className="divide-y divide-[#241E2B]/10">
               {dayTrades.map((t) => (
                 <button
                   key={t.id}
                   onClick={() => onSelectTrade(t.id)}
-                  className="w-full flex items-center justify-between px-5 py-3 text-left hover:bg-[#FAF4EE] transition-colors cursor-pointer group"
+                  className="w-full flex items-center justify-between px-5 py-3 text-left hover:bg-[#F6E7EC] transition-colors cursor-pointer group"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="font-display font-semibold tracking-[0.04em] text-sm text-[#1E1B18]">
+                    <span className="font-display font-semibold tracking-[0.04em] text-sm text-[#241E2B]">
                       {t.symbol}
                     </span>
                     <span
                       className={cn(
                         'font-mono text-xs font-semibold',
-                        t.side === 'LONG' ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                        t.side === 'LONG' ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
                       )}
                     >
                       {t.side}
                     </span>
-                    <span className="text-xs text-[#544D4A]">
+                    <span className="text-xs text-[#564E63]">
                       {t.setupTags[0] || t.assetClass}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-4 font-mono text-xs tabular-nums">
-                    <span className="text-[#544D4A] hidden sm:inline">
+                    <span className="text-[#564E63] hidden sm:inline">
                       {formatPrice(t.entryPrice, t.assetClass, t.symbol)} →{' '}
                       {formatPrice(t.exitPrice, t.assetClass, t.symbol)}
                     </span>
-                    <span className={t.rMultiple >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'}>
+                    <span className={t.rMultiple >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'}>
                       {formatRMultiple(t.rMultiple)}
                     </span>
                     <span
                       className={cn(
                         'font-semibold',
-                        t.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#B9443A]'
+                        t.netPnl >= 0 ? 'text-[#1D6B4B]' : 'text-[#A93B4E]'
                       )}
                     >
                       {formatCurrency(t.netPnl, { signed: true })}
                     </span>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-[#8B827E] group-hover:text-[#1E1B18]" />
+                    <ArrowUpRight className="w-3.5 h-3.5 text-[#847B92] group-hover:text-[#241E2B]" />
                   </div>
                 </button>
               ))}
